@@ -13,7 +13,7 @@ import type { Worktree } from '../server/worktrees.ts'
 import WorktreeStrip from './WorktreeStrip'
 import { label, matchLocal, stepMatch } from './search'
 import { toastErr } from './Toast'
-import { getSettings, useSetting } from './settingsStore'
+import { getSettings, useSetting, useT } from './settingsStore'
 import { tilde } from './paths'
 
 // diff2html + highlight.js (~1 MB, 82% of the old main bundle) stay out until a
@@ -57,6 +57,7 @@ const NO_BRANCH: BranchHeader = { head: null, upstream: null, ahead: 0, behind: 
 type Operation = { kind: OpKind; label: string }
 
 export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerminal }: { repo: string; home: string; linked: boolean; onOpen: (path: string) => void; onRemove: () => void; hasTerminal: boolean }) {
+  const t = useT()
   const [commits, setCommits] = useState<Commit[]>([])
   const [hasMore, setHasMore] = useState(false)
   const [remotes, setRemotes] = useState<string[]>([])
@@ -246,8 +247,8 @@ export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerm
   }, [q, spinWhile])
   const onAbort = useCallback(() => {
     // destructive: everything picked so far goes with it
-    if (confirm('Abort the operation in progress?\n\nAll conflict resolutions are discarded and the repo goes back to where it was.')) conflictPost('abort')
-  }, [conflictPost])
+    if (confirm(t('Abort the operation in progress?\n\nAll conflict resolutions are discarded and the repo goes back to where it was.'))) conflictPost('abort')
+  }, [conflictPost, t])
 
   // selection identity only changes on a real selection change (refresh returns
   // the same object when unchanged) — so this closes the diff exactly then
@@ -398,9 +399,9 @@ export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerm
         }
       }
       // 5000 is the server's cap, and far past where the DOM gives out
-      toastErr('Match is too deep in history to display')
+      toastErr(t('Match is too deep in history to display'))
     })().catch(e => toastErr(e.message))
-  }, [commits, q, stashes])
+  }, [commits, q, stashes, t])
 
   const onQuery = useCallback((v: string) => {
     setQuery(v)
@@ -423,9 +424,9 @@ export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerm
     return (
       <div className="empty">
         <div>
-          <div className="error">{error.gone && linked ? 'Worktree removed' : error.msg}</div>
+          <div className="error">{error.gone && linked ? t('Worktree removed') : error.msg}</div>
           {error.gone && linked && <div className="gone-path">{tilde(repo, home)}</div>}
-          {error.gone ? <button onClick={onRemove}>Remove tab</button> : <button onClick={() => refresh()}>Retry</button>}
+          {error.gone ? <button onClick={onRemove}>{t('Remove tab')}</button> : <button onClick={() => refresh()}>{t('Retry')}</button>}
         </div>
       </div>
     )
@@ -438,21 +439,21 @@ export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerm
         <div className="tb-left">
           <span className="repo-path" title={repo}>{tilde(repo, home)}</span>
           {githubUrl && (
-            <a className="github-link" href={githubUrl} target="_blank" rel="noreferrer" title="Open on GitHub" aria-label="Open on GitHub">
+            <a className="github-link" href={githubUrl} target="_blank" rel="noreferrer" title={t('Open on GitHub')} aria-label={t('Open on GitHub')}>
               <GithubIcon size={14} />
             </a>
           )}
           <button
             className="editor-btn"
             onClick={() => api(`/api/open-editor?${q}`, jsonInit('POST', { cmd: getSettings().editor })).catch(e => toastErr(e.message))}
-            title="Open in editor"
-            aria-label="Open in editor"
+            title={t('Open in editor')}
+            aria-label={t('Open in editor')}
           >
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M8 6l-6 6 6 6M16 6l6 6-6 6" />
             </svg>
           </button>
-          <button className="refresh-btn" onClick={() => refresh()} title="Fetch & refresh (r)" aria-label="Fetch and refresh">
+          <button className="refresh-btn" onClick={() => refresh()} title={t('Fetch & refresh (r)')} aria-label={t('Fetch and refresh')}>
             <svg className={spinning ? 'spin' : undefined} onAnimationIteration={() => { if (!inflight.current) setSpinning(false) }} viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
               <path d="M21 3v5h-5" />
@@ -467,8 +468,8 @@ export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerm
             <button
               className={`term-btn${termOpen ? ' active' : ''}`}
               onClick={toggleTerm}
-              title="Toggle terminal (⌘J)"
-              aria-label="Toggle terminal"
+              title={t('Toggle terminal (⌘J)')}
+              aria-label={t('Toggle terminal')}
             >
               <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M4 17l6-5-6-5" />
@@ -492,7 +493,7 @@ export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerm
             <SearchBar
               seq={searchSeq}
               value={query}
-              count={label(cur, matches.length, { truncated: deep?.truncated, deep: !!deep })}
+              count={label(cur, matches.length, { truncated: deep?.truncated, deep: !!deep }, t)}
               deep={!!deep}
               onChange={onQuery}
               onDeep={runDeep}
@@ -512,11 +513,11 @@ export default function RepoView({ repo, home, linked, onOpen, onRemove, hasTerm
                 <div className="diff-overlay-head">
                   <span className="file-path">{file.path}</span>
                   {conflicted
-                    ? <span className="diff-side conflict">conflicted</span>
-                    : file.side && <span className="diff-side">{file.side === 'staged' ? 'staged' : 'unstaged'}</span>}
-                  <button className="diff-close" onClick={() => setFile(null)} title="Close diff">✕</button>
+                    ? <span className="diff-side conflict">{t('conflicted')}</span>
+                    : file.side && <span className="diff-side">{file.side === 'staged' ? t('staged') : t('unstaged')}</span>}
+                  <button className="diff-close" onClick={() => setFile(null)} title={t('Close diff')}>✕</button>
                 </div>
-                <Suspense fallback={<div className="diffview empty">Loading…</div>}>
+                <Suspense fallback={<div className="diffview empty">{t('Loading…')}</div>}>
                   {conflicted
                     ? <ConflictView repo={repo} file={file.path} onResolved={() => { setFile(null); refresh() }} />
                     : <DiffView repo={repo} hash={selection.kind === 'commit' ? selection.hash : null} file={file.path} side={file.side} wipTick={wipTick} />}

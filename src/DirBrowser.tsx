@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent 
 import { api, jsonInit } from './api'
 import type { Config } from './App'
 import { base, tilde } from './paths'
+import { useT } from './settingsStore'
 
 type FsDir = { path: string; parent: string | null; dirs: { name: string; path: string; isRepo: boolean }[]; isRepo: boolean }
 
@@ -52,6 +53,7 @@ export default function DirBrowser({ recent, open, home, active, onPicked, onSel
   onSelect: (r: string) => void
   onClose: () => void
 }) {
+  const t = useT()
   const [dir, setDir] = useState<FsDir | null>(null)
   const [error, setError] = useState('')
   const [query, setQuery] = useState('')
@@ -110,10 +112,10 @@ export default function DirBrowser({ recent, open, home, active, onPicked, onSel
       <div className="modal picker" onClick={e => e.stopPropagation()}>
         {recent.length > 0 && (
           <div className="picker-pane picker-recent">
-            <div className="modal-label">Recent</div>
+            <div className="modal-label">{t('Recent')}</div>
             <input
               className="recent-filter"
-              placeholder="Search…"
+              placeholder={t('Search…')}
               value={query}
               onChange={e => { setQuery(e.target.value); setCursor(0) }}
               onKeyDown={onFilterKey}
@@ -128,7 +130,7 @@ export default function DirBrowser({ recent, open, home, active, onPicked, onSel
                 >
                   <RepoIcon path={r} />
                   <span className="dirname" title={tilde(r, home)} onClick={() => openRecent(r)}>{base(r)}</span>
-                  {open.includes(r) && <span className="recent-dot" title="open" />}
+                  {open.includes(r) && <span className="recent-dot" title={t('open')} />}
                 </li>
               ))}
             </ul>
@@ -141,16 +143,16 @@ export default function DirBrowser({ recent, open, home, active, onPicked, onSel
               {shownPath.slice(0, shownPath.length - crumbName.length)}
               <b>{crumbName}</b>
             </span>
-            {dir.isRepo && <button onClick={() => pick(dir.path)}>Add</button>}
+            {dir.isRepo && <button onClick={() => pick(dir.path)}>{t('Add')}</button>}
             <button onClick={onClose}>×</button>
           </div>
           {error && <div className="error">{error}</div>}
-          <div className="modal-label">Folders</div>
+          <div className="modal-label">{t('Folders')}</div>
           <ul className="dirlist">
             {dir.dirs.map(d => (
               <li key={d.path}>
                 <span className="dirname" onClick={() => load(d.path)}>{d.name}</span>
-                {d.isRepo && <button onClick={() => pick(d.path)}>Add</button>}
+                {d.isRepo && <button onClick={() => pick(d.path)}>{t('Add')}</button>}
                 <span className="dir-chevron" onClick={() => load(d.path)}>›</span>
               </li>
             ))}

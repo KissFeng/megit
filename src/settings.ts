@@ -1,5 +1,7 @@
 // Pure half of the settings feature: no document, no localStorage, so vitest can
 // import it in its node environment. The DOM side lives in settingsStore.ts.
+import { LANG_PREFS, type LangPref } from './i18n'
+
 export type Settings = {
   fontFamily: string // '' = the bundled Ubuntu Mono stack declared on :root
   zoom: number
@@ -7,6 +9,7 @@ export type Settings = {
   diffSplit: boolean
   pageSize: number // commits fetched per /api/graph request
   editor: string // command the toolbar's editor button runs with the repo path appended
+  lang: LangPref // 'auto' follows the browser's language
 }
 
 export const ZOOM_MIN = 0.8
@@ -38,6 +41,7 @@ export const DEFAULTS: Settings = {
   diffSplit: false,
   pageSize: 150,
   editor: 'code',
+  lang: 'auto',
 }
 
 // Snap before clamping so a float that arrived from repeated += 0.1 lands on a
@@ -65,6 +69,7 @@ export function parse(raw: string | null, defaults: Settings): Settings {
     // option in the dialog and could ask the server for a page it caps anyway.
     pageSize: PAGE_SIZES.includes(o.pageSize as (typeof PAGE_SIZES)[number]) ? o.pageSize! : defaults.pageSize,
     editor: typeof o.editor === 'string' && o.editor.trim() ? o.editor : defaults.editor,
+    lang: LANG_PREFS.includes(o.lang as LangPref) ? o.lang! : defaults.lang,
   }
 }
 

@@ -4,6 +4,7 @@ import type { Worktree } from '../server/worktrees.ts'
 import { api, jsonInit } from './api'
 import { tilde } from './paths'
 import { toastErr } from './Toast'
+import { useT } from './settingsStore'
 
 const W_KEY = 'megit-wt-w'
 const OPEN_KEY = 'megit-wt-open'
@@ -21,6 +22,7 @@ type Props = {
 // Empty list (a repo with a single worktree) → nothing rendered, no column taken.
 // Width and collapsed state are global (localStorage), like the other splitters.
 export default function WorktreeStrip({ repo, worktrees, home, onOpen, onBusy, onRemoved }: Props) {
+  const t = useT()
   const [width, setWidth] = useState(() => Number(localStorage.getItem(W_KEY)) || 200)
   const [open, setOpen] = useState(() => localStorage.getItem(OPEN_KEY) !== '0')
   const strip = useRef<HTMLDivElement>(null)
@@ -45,18 +47,18 @@ export default function WorktreeStrip({ repo, worktrees, home, onOpen, onBusy, o
   // force only when the strip already counted changes and the user accepted losing
   // them; a count that is stale-zero sends no force, and git refuses instead
   const remove = (w: Worktree) => {
-    const lines = [`Delete worktree ${tilde(w.path, home)}?`]
-    lines.push(w.branch ? `Branch ${w.branch} stays.` : 'Detached HEAD — commits on no branch remain only in the reflog.')
-    if (w.changed > 0) lines.push(`${w.changed} uncommitted file${w.changed === 1 ? '' : 's'} will be lost.`)
+    const lines = [t('Delete worktree {path}?', { path: tilde(w.path, home) })]
+    lines.push(w.branch ? t('Branch {name} stays.', { name: w.branch }) : t('Detached HEAD — commits on no branch remain only in the reflog.'))
+    if (w.changed > 0) lines.push(t(w.changed === 1 ? '{n} uncommitted file will be lost.' : '{n} uncommitted files will be lost.', { n: w.changed }))
     if (!confirm(lines.join('\n\n'))) return
     onBusy(api(`/api/worktrees?repo=${encodeURIComponent(repo)}`, jsonInit('POST', { path: w.path, force: w.changed > 0 }))
-      .then(onRemoved, (err: Error) => toastErr(`Delete worktree failed:\n${err.message}`)))
+      .then(onRemoved, (err: Error) => toastErr(t('Delete worktree failed:\n{message}', { message: err.message }))))
   }
 
   if (!open) {
     return (
       <div className="wt-strip collapsed">
-        <button className="wt-toggle" onClick={toggle} title={`Show ${worktrees.length} worktrees`} aria-label={`Show ${worktrees.length} worktrees`} aria-expanded={false}>
+        <button className="wt-toggle" onClick={toggle} title={t('Show {n} worktrees', { n: worktrees.length })} aria-label={t('Show {n} worktrees', { n: worktrees.length })} aria-expanded={false}>
           ⎇<span className="wt-total">{worktrees.length}</span>
         </button>
       </div>
@@ -66,8 +68,8 @@ export default function WorktreeStrip({ repo, worktrees, home, onOpen, onBusy, o
     <>
       <div className="wt-strip" ref={strip} style={{ width }}>
         <div className="wt-head">
-          <span>Worktrees</span>
-          <button className="wt-toggle" onClick={toggle} title="Hide worktrees" aria-label="Hide worktrees" aria-expanded>
+          <span>{t('Worktrees')}</span>
+          <button className="wt-toggle" onClick={toggle} title={t('Hide worktrees')} aria-label={t('Hide worktrees')} aria-expanded>
             <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M8 3.5L3.5 8 8 12.5" />
               <path d="M12.5 3.5L8 8l4.5 4.5" />
@@ -88,7 +90,7 @@ export default function WorktreeStrip({ repo, worktrees, home, onOpen, onBusy, o
             </button>
             {/* [0] is the main worktree, which git can't remove; the current one is the tab you're in */}
             {i > 0 && !w.current && (
-              <button className="row-action danger" onClick={() => remove(w)} title="Delete worktree" aria-label={`Delete worktree ${tilde(w.path, home)}`}>
+              <button className="row-action danger" onClick={() => remove(w)} title={t('Delete worktree')} aria-label={t('Delete worktree {path}', { path: tilde(w.path, home) })}>
                 {/* same trash as CommitPanel's discard; copied, not imported, so the strip doesn't pull that module in */}
                 <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   {['M2.5 4h11', 'M6.5 4V2.5h3V4', 'M4 4l.7 9.5h6.6L12 4', 'M6.5 6.5v5', 'M9.5 6.5v5'].map(d => <path key={d} d={d} />)}

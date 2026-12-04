@@ -1,4 +1,5 @@
 import type { Commit } from '../server/parse.ts'
+import { tEn, type T } from './i18n'
 
 // Only the fields a local match reads. Narrower than Commit so callers and tests can
 // build rows without inventing dates and parents.
@@ -45,7 +46,7 @@ export function stepMatch(len: number, cur: number, dir: 1 | -1): number {
   return (cur + dir + len) % len
 }
 
-export const label = (cur: number, len: number, opts: { truncated?: boolean; deep?: boolean } = {}) =>
+export const label = (cur: number, len: number, opts: { truncated?: boolean; deep?: boolean } = {}, t: T = tEn) =>
   len === 0
-    ? 'No results'
-    : `${cur + 1} of ${len}${opts.truncated ? '+' : ''}${opts.deep ? ' · all' : ''}`
+    ? t('No results')
+    : `${t('{cur} of {len}', { cur: cur + 1, len })}${opts.truncated ? '+' : ''}${opts.deep ? t(' · all') : ''}`

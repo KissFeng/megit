@@ -10,6 +10,8 @@ import type { Selection } from './RepoView'
 import { toastErr } from './Toast'
 import { useAvatar, initials } from './avatar'
 import { tilde } from './paths'
+import { useT } from './settingsStore'
+import type { T } from './i18n'
 
 const ROW = 28
 const COL = 18
@@ -165,13 +167,13 @@ function GraphCell({ row, width, avatarUrl, label, clipId, dashes, trail, toolti
   )
 }
 
-const fmtDate = (unix: number) => {
+const fmtDate = (unix: number, t: T) => {
   const secs = Math.floor(Date.now() / 1000) - unix
   if (secs >= 0 && secs < 7 * 86400) {
-    if (secs < 60) return 'now'
-    if (secs < 3600) return `${Math.floor(secs / 60)}m ago`
-    if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`
-    return `${Math.floor(secs / 86400)}d ago`
+    if (secs < 60) return t('now')
+    if (secs < 3600) return t('{n}m ago', { n: Math.floor(secs / 60) })
+    if (secs < 86400) return t('{n}h ago', { n: Math.floor(secs / 3600) })
+    return t('{n}d ago', { n: Math.floor(secs / 86400) })
   }
   return new Date(unix * 1000).toLocaleDateString(undefined, { year: '2-digit', month: 'short', day: 'numeric' })
 }
@@ -193,6 +195,7 @@ function CommitRow({ repo, c, row, width, remotes, selected, onSelect, dashes, t
   home: string
   onOpen: (path: string) => void
 }) {
+  const t = useT()
   const isMerge = c.parents.length > 1
   const avatarUrl = useAvatar(repo, isMerge ? null : c.email)
   const chips = useMemo(() => parseRefs(c.refs, remotes), [c.refs, remotes])
@@ -215,7 +218,7 @@ function CommitRow({ repo, c, row, width, remotes, selected, onSelect, dashes, t
             key={chip.name}
             className={`ref-chip${chip.head ? ' head' : ''}`}
             style={{ borderColor: color(row.lane), '--n-icons': nIcons } as CSSProperties}
-            title={canCheckout ? `${chip.name} — double-click to checkout, right-click for actions` : `${chip.name} — right-click for actions`}
+            title={t(canCheckout ? '{name} — double-click to checkout, right-click for actions' : '{name} — right-click for actions', { name: chip.name })}
             onDoubleClick={canCheckout ? () => onCheckout(chip.name, !chip.local) : undefined}
             // a chip's menu replaces the row's — without this the row handler
             // fires next and overwrites it with the commit menu
@@ -231,7 +234,7 @@ function CommitRow({ repo, c, row, width, remotes, selected, onSelect, dashes, t
             {wt && (
               <button
                 className="wt-badge"
-                title={`open in ${tilde(wt, home)}`}
+                title={t('open in {path}', { path: tilde(wt, home) })}
                 onClick={e => { e.stopPropagation(); onOpen(wt) }}
                 onDoubleClick={e => e.stopPropagation()}
                 onContextMenu={e => { e.preventDefault(); e.stopPropagation() }}
@@ -258,7 +261,7 @@ function CommitRow({ repo, c, row, width, remotes, selected, onSelect, dashes, t
         <GraphCell row={row} width={width} avatarUrl={avatarUrl} label={isMerge ? null : initials(c.author)} clipId={`av-${c.hash.slice(0, 12)}`} dashes={dashes} trail={trail} tooltip={c.author} />
       </span>
       <span className="subject" title={c.subject}>{c.subject}</span>
-      <span className="date">{fmtDate(c.date)}</span>
+      <span className="date">{fmtDate(c.date, t)}</span>
       <span className="hash">{c.hash.slice(0, 7)}</span>
     </div>
   )
@@ -282,6 +285,7 @@ function StashRow({ s, lane, passRow, width, dashes, trailLane, selected, onSele
   const sx = x(lane)
   const sc = color(lane)
   const solids = [...new Set([...passRow.incoming, ...passRow.through])]
+  const t = useT()
   return (
     <div className={`row stash${selected ? ' selected' : ''}`} aria-current={selected || undefined} onClick={onSelect} onContextMenu={onMenu}>
       <span className="refs" onClick={e => e.stopPropagation()} onContextMenu={inert} />
@@ -304,7 +308,7 @@ function StashRow({ s, lane, passRow, width, dashes, trailLane, selected, onSele
         </svg>
       </span>
       <span className="subject" title={s.subject}>{s.subject}</span>
-      <span className="date">{fmtDate(s.date)}</span>
+      <span className="date">{fmtDate(s.date, t)}</span>
       <span className="hash">{s.hash.slice(0, 7)}</span>
     </div>
   )
@@ -326,6 +330,7 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
   home: string
   onOpen: (path: string) => void
 }) {
+  const t = useT()
   const headIdx = useMemo(() => commits.findIndex(c => c.refs.some(r => r === 'HEAD' || r.startsWith('HEAD -> '))), [commits])
   const headHash = headIdx >= 0 ? commits[headIdx].hash : undefined
   const headBranch = (headIdx >= 0 && commits[headIdx].refs.find(r => r.startsWith('HEAD -> '))?.slice(8)) || null
@@ -339,23 +344,23 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
   }
   const stashApi = (body: object, label: string) =>
     onBusy(api(`/api/stash?repo=${encodeURIComponent(repo)}`, jsonInit('POST', body))
-      .catch(err => toastErr(`Stash ${label} failed:\n${(err as Error).message}`)))
+      .catch(err => toastErr(t('Stash {label} failed:\n{message}', { label: t(label), message: (err as Error).message }))))
   // pop drops the stash too, but its content lands in the worktree where the user
   // can see (and re-stash) it — delete is the one that leaves nothing behind, so
   // it's the only one that confirms
   const stashItems = (s: StashEntry): MenuItem[] => [
-    { label: 'Pop stash', onClick: () => stashApi({ hash: s.hash, action: 'pop' }, 'pop') },
+    { label: t('Pop stash'), onClick: () => stashApi({ hash: s.hash, action: 'pop' }, 'pop') },
     {
-      label: 'Delete stash',
+      label: t('Delete stash'),
       danger: true,
-      onClick: () => { if (confirm(`Delete this stash?\n\n${s.subject}`)) stashApi({ hash: s.hash, action: 'drop' }, 'delete') },
+      onClick: () => { if (confirm(t('Delete this stash?\n\n{subject}', { subject: s.subject }))) stashApi({ hash: s.hash, action: 'drop' }, 'delete') },
     },
   ]
   const wipItems = (): MenuItem[] => [{
-    label: 'Stash changes',
+    label: t('Stash changes'),
     onClick: () => {
       // ponytail: native prompt as the naming dialog; nothing is lost on cancel
-      const message = prompt('Stash message', `WIP on ${headBranch ?? 'HEAD'}`)
+      const message = prompt(t('Stash message'), `WIP on ${headBranch ?? 'HEAD'}`)
       if (message === null) return
       stashApi({ action: 'push', message }, 'save')
     },
@@ -365,7 +370,7 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
   const branchPost = (body: object) =>
     api(`/api/branch?repo=${encodeURIComponent(repo)}`, jsonInit('POST', body))
   const branchApi = (body: object, label: string) =>
-    onBusy(branchPost(body).catch(err => toastErr(`${label} failed:\n${(err as Error).message}`)))
+    onBusy(branchPost(body).catch(err => toastErr(t('{label} failed:\n{message}', { label: t(label), message: (err as Error).message }))))
   const checkout = (branch: string, fromRemote = false) => {
     type CheckoutRes = { diverged?: boolean; remoteRef?: string; ahead?: number; behind?: number; heldBy?: string }
     const post = (body: object) =>
@@ -375,28 +380,29 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
         // git refuses a branch checked out in another worktree; offer that tab instead.
         // ponytail: native confirm as the Open button, like the diverged prompt below
         if (r.heldBy) {
-          if (confirm(`'${branch}' is open in another worktree:\n${r.heldBy}\n\nOpen its tab?`)) onOpen(r.heldBy)
+          if (confirm(t("'{branch}' is open in another worktree:\n{path}\n\nOpen its tab?", { branch, path: r.heldBy }))) onOpen(r.heldBy)
           return
         }
         if (!r.diverged) return
         // ponytail: native confirm as the popup; custom modal when it grates
         const ok = confirm(
-          `Local '${branch}' differs from ${r.remoteRef} (${r.ahead} ahead, ${r.behind} behind).\n\n` +
-          `OK — Reset local to ${r.remoteRef} (uncommitted changes go to a stash)\nCancel — keep everything as is`,
+          t("Local '{branch}' differs from {remote} ({ahead} ahead, {behind} behind).", { branch, remote: r.remoteRef ?? '', ahead: r.ahead ?? 0, behind: r.behind ?? 0 }) + '\n\n' +
+          t('OK — Reset local to {remote} (uncommitted changes go to a stash)\nCancel — keep everything as is', { remote: r.remoteRef ?? '' }),
         )
         if (ok) return post({ branch, fromRemote, reset: true })
       })
-      .catch(err => toastErr(`Checkout failed:\n${(err as Error).message}`)))
+      .catch(err => toastErr(t('Checkout failed:\n{message}', { message: (err as Error).message }))))
   }
   const commitPost = (body: object) =>
     api(`/api/commit?repo=${encodeURIComponent(repo)}`, jsonInit('POST', body))
   const commitApi = (body: object, label: string) =>
-    onBusy(commitPost(body).catch(err => toastErr(`${label} failed:\n${(err as Error).message}`)))
+    onBusy(commitPost(body).catch(err => toastErr(t('{label} failed:\n{message}', { label: t(label), message: (err as Error).message }))))
   const newBranchAt = (hash: string) => {
-    const name = prompt(`New branch at ${hash.slice(0, 7)}`, '')
+    const name = prompt(t('New branch at {hash}', { hash: hash.slice(0, 7) }), '')
     if (name) branchApi({ action: 'create', name, at: hash }, 'Create branch')
   }
   const rowItems = (hash: string): MenuItem[] => commitMenu({
+    t,
     isHead: hash === headHash,
     current: headBranch,
     canLink: !!githubUrl,
@@ -404,21 +410,21 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
       const short = hash.slice(0, 7)
       switch (action) {
         case 'checkout':
-          if (confirm(`Check out ${short} directly?\n\nHEAD detaches from ${headBranch ?? 'its branch'} — new commits would belong to no branch until you make one.`))
+          if (confirm(t('Check out {hash} directly?\n\nHEAD detaches from {branch} — new commits would belong to no branch until you make one.', { hash: short, branch: headBranch ?? t('its branch') })))
             commitApi({ action: 'checkout', hash }, 'Checkout')
           return
         case 'cherry-pick': return void commitApi({ action: 'cherry-pick', hash }, 'Cherry-pick')
         case 'revert': return void commitApi({ action: 'revert', hash }, 'Revert')
         case 'branch': return newBranchAt(hash)
         case 'tag': {
-          const name = prompt(`New tag at ${short}`, '')
+          const name = prompt(t('New tag at {hash}', { hash: short }), '')
           if (name) commitApi({ action: 'tag', hash, name }, 'Create tag')
           return
         }
         case 'reset-soft': return void commitApi({ action: 'reset', hash, mode: 'soft' }, 'Reset')
         case 'reset-mixed': return void commitApi({ action: 'reset', hash, mode: 'mixed' }, 'Reset')
         case 'reset-hard':
-          if (confirm(`Reset ${headBranch} to ${short} and discard changes?\n\nCommits after ${short} leave the branch (reflog keeps them). Uncommitted work goes to a stash first.`))
+          if (confirm(t('Reset {branch} to {hash} and discard changes?\n\nCommits after {hash} leave the branch (reflog keeps them). Uncommitted work goes to a stash first.', { branch: headBranch ?? '', hash: short })))
             commitApi({ action: 'reset', hash, mode: 'hard' }, 'Reset')
           return
         case 'copySha': return void navigator.clipboard.writeText(hash)
@@ -427,6 +433,7 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
     },
   })
   const chipItems = (chip: RefChip, hash: string): MenuItem[] => branchMenu(chip, {
+    t,
     current: headBranch,
     hasRemote: remotes.length > 0,
     canLink: !!githubUrl,
@@ -438,32 +445,32 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
         case 'merge': return void branchApi({ action: 'merge', branch: chipRef(chip) }, 'Merge')
         case 'rebase': return void branchApi({ action: 'rebase', branch: chipRef(chip) }, 'Rebase')
         case 'upstream': {
-          const upstream = prompt(`Track which remote branch?`, `${remotes[0] ?? 'origin'}/${chip.name}`)
+          const upstream = prompt(t('Track which remote branch?'), `${remotes[0] ?? 'origin'}/${chip.name}`)
           if (upstream) branchApi({ action: 'upstream', branch: chip.name, upstream }, 'Set upstream')
           return
         }
         case 'create': return newBranchAt(hash)
         case 'rename': {
-          const name = prompt(`Rename ${chip.name} to`, chip.name)
+          const name = prompt(t('Rename {name} to', { name: chip.name }), chip.name)
           if (name && name !== chip.name) branchApi({ action: 'rename', branch: chip.name, name }, 'Rename')
           return
         }
         case 'delete': {
-          if (!confirm(`Delete branch ${chip.name}?`)) return
+          if (!confirm(t('Delete branch {name}?', { name: chip.name }))) return
           const del = (force = false) => branchPost({ action: 'delete', branch: chip.name, force })
           // git's -d refuses unmerged work; forcing past that is a second, explicit decision
           onBusy(del()
             .catch((err: Error) => {
               if (!/not fully merged/.test(err.message)) throw err
-              if (confirm(`${chip.name} is not fully merged.\n\nDelete anyway? Its commits stay reachable only through the reflog.`)) return del(true)
+              if (confirm(t('{name} is not fully merged.\n\nDelete anyway? Its commits stay reachable only through the reflog.', { name: chip.name }))) return del(true)
             })
-            .catch((err: Error) => toastErr(`Delete branch failed:\n${err.message}`)))
+            .catch((err: Error) => toastErr(t('Delete branch failed:\n{message}', { message: err.message }))))
           return
         }
         case 'deleteTag':
           // no unmerged-work dance: deleting a tag only drops the label, and unlike a
           // branch git never refuses it — one confirm is the whole safety net
-          if (confirm(`Delete tag ${chip.name}?\n\nThe local tag only — a tag already pushed stays on the remote.`))
+          if (confirm(t('Delete tag {name}?\n\nThe local tag only — a tag already pushed stays on the remote.', { name: chip.name })))
             branchApi({ action: 'deleteTag', tag: chip.name }, 'Delete tag')
           return
         case 'copyName': return void navigator.clipboard.writeText(chip.name)
@@ -567,7 +574,7 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
               <circle cx={hx} cy={ROW / 2} r={AV_R} fill="none" stroke={hc} strokeWidth="1.5" strokeDasharray="3 3" />
             </svg>
           </span>
-          <span className="subject">{status.length} uncommitted change{status.length > 1 ? 's' : ''}</span>
+          <span className="subject">{t(status.length > 1 ? '{n} uncommitted changes' : '{n} uncommitted change', { n: status.length })}</span>
         </div>
       )}
       {commits.map((c, i) => {
@@ -608,7 +615,7 @@ function GraphView({ repo, commits, status, remotes, stashes, githubUrl, selecti
           </Fragment>
         )
       })}
-      {hasMore && <button className="load-more" onClick={onLoadMore}>Load more</button>}
+      {hasMore && <button className="load-more" onClick={onLoadMore}>{t('Load more')}</button>}
       {menu && <ContextMenu x={menu.x} y={menu.y} items={menu.items} onClose={() => setMenu(null)} />}
     </div>
   )

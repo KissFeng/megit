@@ -1,4 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import { resolveLang, translate, type Lang } from './i18n'
 import { clampZoom, DEFAULTS, fontStack, parse, type Settings } from './settings'
 
 const KEY = 'megit-settings'
@@ -19,7 +20,10 @@ const apply = () => {
   const stack = fontStack(settings.fontFamily)
   if (stack) el.style.setProperty('--font-stack', stack)
   else el.style.removeProperty('--font-stack')
+  el.lang = currentLang()
 }
+
+export const currentLang = (): Lang => resolveLang(settings.lang, navigator.language)
 
 // At import, before React mounts: zoom and font are right on the first paint, so
 // the window never reflows on load. That timing is why this is localStorage and
@@ -54,3 +58,19 @@ export const useSettings = () => useSyncExternalStore(subscribe, getSettings)
 export function useSetting<K extends keyof Settings>(k: K): Settings[K] {
   return useSyncExternalStore(subscribe, useCallback(() => settings[k], [k]))
 }
+
+// Translator for components: subscribes to the preference only, so a zoom or font
+// change doesn't re-render every string. The returned function is stable per
+// language, so it is safe in dependency lists.
+export function useT() {
+  const pref = useSetting('lang')
+  const lang = resolveLang(pref, navigator.language)
+  return useCallback(
+    (en: string, params?: Record<string, string | number>) => translate(lang, en, params),
+    [lang],
+  )
+}
+
+// For code outside React's render cycle (event handlers that already hold no hook).
+export const tr = (en: string, params?: Record<string, string | number>) =>
+  translate(currentLang(), en, params)

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import ThemeSwitch from './ThemeSwitch'
-import { useSettings, setSetting } from './settingsStore'
+import { useSettings, setSetting, useT } from './settingsStore'
+import { LANG_NAMES, LANG_PREFS, type LangPref } from './i18n'
 import { DEFAULTS, PAGE_SIZES, ZOOM_PRESETS, nearestPreset } from './settings'
 import { GROUPS, SHORTCUTS, renderKeys } from './shortcuts'
 
@@ -16,9 +17,14 @@ const FONTS = [
   { label: 'System UI', value: 'system-ui, sans-serif' },
 ]
 
+// Names stay in their own language (see LANG_NAMES); only 'auto' is translated.
+const langLabel = (p: LangPref, t: (s: string) => string) =>
+  p === 'auto' ? t('Auto (follow browser)') : LANG_NAMES[p]
+
 // Reuses .modal-backdrop / .modal, and DirBrowser's Escape-to-close effect.
 export default function Settings({ onClose }: { onClose: () => void }) {
   const s = useSettings()
+  const t = useT()
   const zoomId = nearestPreset(s.zoom).id
 
   useEffect(() => {
@@ -29,12 +35,12 @@ export default function Settings({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal settings" role="dialog" aria-modal="true" aria-label="Settings" onClick={e => e.stopPropagation()}>
+      <div className="modal settings" role="dialog" aria-modal="true" aria-label={t('Settings')} onClick={e => e.stopPropagation()}>
         <div className="modal-head">
-          <span className="modal-path"><b>Settings</b></span>
+          <span className="modal-path"><b>{t('Settings')}</b></span>
           {/* Icon-only: an aria-label is required here, where on a button with
               visible text it would override that text and break voice control. */}
-          <button className="settings-close" onClick={onClose} aria-label="Close settings">
+          <button className="settings-close" onClick={onClose} aria-label={t('Close settings')}>
             <svg viewBox="0 0 14 14" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
               <path d="M3.5 3.5l7 7M10.5 3.5l-7 7" />
             </svg>
@@ -42,15 +48,15 @@ export default function Settings({ onClose }: { onClose: () => void }) {
         </div>
         <div className="settings-body">
           <div className="settings-group">
-            <div className="settings-h">Appearance</div>
+            <div className="settings-h">{t('Appearance')}</div>
             <div className="settings-row">
-              <label>Theme</label>
+              <label>{t('Theme')}</label>
               {/* The same switch as the toolbar, bound to the same theme.ts store,
                   so the two can never disagree. */}
               <ThemeSwitch />
             </div>
             <div className="settings-row">
-              <label>Text size</label>
+              <label>{t('Text size')}</label>
               <div className="settings-seg zoom-presets">
                 {ZOOM_PRESETS.map(p => (
                   <button
@@ -65,16 +71,22 @@ export default function Settings({ onClose }: { onClose: () => void }) {
               </div>
             </div>
             <div className="settings-row">
-              <label htmlFor="set-font">Font</label>
+              <label htmlFor="set-font">{t('Font')}</label>
               <select id="set-font" value={s.fontFamily} onChange={e => setSetting('fontFamily', e.target.value)}>
-                {FONTS.map(f => <option key={f.label} value={f.value}>{f.label}</option>)}
+                {FONTS.map(f => <option key={f.label} value={f.value}>{t(f.label)}</option>)}
+              </select>
+            </div>
+            <div className="settings-row">
+              <label htmlFor="set-lang">{t('Language')}</label>
+              <select id="set-lang" value={s.lang} onChange={e => setSetting('lang', e.target.value as LangPref)}>
+                {LANG_PREFS.map(p => <option key={p} value={p}>{langLabel(p, t)}</option>)}
               </select>
             </div>
           </div>
           <div className="settings-group">
-            <div className="settings-h">Behaviour</div>
+            <div className="settings-h">{t('Behaviour')}</div>
             <div className="settings-row">
-              <label htmlFor="set-avatars">Author avatars</label>
+              <label htmlFor="set-avatars">{t('Author avatars')}</label>
               <input
                 id="set-avatars"
                 type="checkbox"
@@ -83,22 +95,19 @@ export default function Settings({ onClose }: { onClose: () => void }) {
               />
             </div>
             <div className="settings-warn">
-              Fetches author photos from GitHub and gravatar.com. Off shows initials and makes no
-              outbound requests.
+              {t('Fetches author photos from GitHub and gravatar.com. Off shows initials and makes no outbound requests.')}
             </div>
             <div className="settings-row">
-              <label htmlFor="set-page">Commits per load</label>
+              <label htmlFor="set-page">{t('Commits per load')}</label>
               <select id="set-page" value={s.pageSize} onChange={e => setSetting('pageSize', Number(e.target.value))}>
-                {PAGE_SIZES.map(n => <option key={n} value={n}>{n}{n === DEFAULTS.pageSize ? ' (default)' : ''}</option>)}
+                {PAGE_SIZES.map(n => <option key={n} value={n}>{n === DEFAULTS.pageSize ? t('{n} (default)', { n }) : n}</option>)}
               </select>
             </div>
             <div className="settings-warn">
-              Rows fetched per request, and per “load more”. Larger pages mean fewer round-trips
-              while scrolling, and a slower first paint on a big repository. Search matches only the
-              commits already loaded — “Search all history” in the search bar reaches past them.
+              {t('Rows fetched per request, and per “load more”. Larger pages mean fewer round-trips while scrolling, and a slower first paint on a big repository. Search matches only the commits already loaded — “Search all history” in the search bar reaches past them.')}
             </div>
             <div className="settings-row">
-              <label htmlFor="set-editor">Editor command</label>
+              <label htmlFor="set-editor">{t('Editor command')}</label>
               <input
                 id="set-editor"
                 type="text"
@@ -110,26 +119,25 @@ export default function Settings({ onClose }: { onClose: () => void }) {
               />
             </div>
             <div className="settings-warn">
-              Run by the toolbar’s editor button with the repository path appended — <code>code</code>,{' '}
-              <code>cursor</code>, <code>zed</code>, <code>subl</code>. Must be on the PATH of the shell
-              that started megit.
+              {t('Run by the toolbar’s editor button with the repository path appended —')} <code>code</code>,{' '}
+              <code>cursor</code>, <code>zed</code>, <code>subl</code>. {t('Must be on the PATH of the shell that started megit.')}
             </div>
             <div className="settings-row">
               {/* The label is no longer a control's label, so it needs an id the
                   group points back to — a bare <label> beside a button pair
                   announces nothing. */}
-              <label id="set-diff-l">Diff view</label>
+              <label id="set-diff-l">{t('Diff view')}</label>
               <div className="settings-seg" role="group" aria-labelledby="set-diff-l">
-                <button className={s.diffSplit ? '' : 'active'} aria-pressed={!s.diffSplit} onClick={() => setSetting('diffSplit', false)}>Unified</button>
-                <button className={s.diffSplit ? 'active' : ''} aria-pressed={s.diffSplit} onClick={() => setSetting('diffSplit', true)}>Split</button>
+                <button className={s.diffSplit ? '' : 'active'} aria-pressed={!s.diffSplit} onClick={() => setSetting('diffSplit', false)}>{t('Unified')}</button>
+                <button className={s.diffSplit ? 'active' : ''} aria-pressed={s.diffSplit} onClick={() => setSetting('diffSplit', true)}>{t('Split')}</button>
               </div>
             </div>
           </div>
           <div className="settings-group">
-            <div className="settings-h">Keyboard &amp; mouse</div>
+            <div className="settings-h">{t('Keyboard & mouse')}</div>
             {GROUPS.map(g => (
               <div key={g} className="sc-group">
-                <div className="sc-group-name">{g}</div>
+                <div className="sc-group-name">{t(g)}</div>
                 {SHORTCUTS.filter(sc => sc.group === g).map(sc => (
                   <div key={sc.keys} className="sc-row">
                     <div className="sc-keys">
@@ -142,13 +150,13 @@ export default function Settings({ onClose }: { onClose: () => void }) {
                                   <path d="M4 1.5v5M1.5 4h5" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
                                 </svg>
                               )}
-                              <kbd>{k}</kbd>
+                              <kbd>{t(k)}</kbd>
                             </span>
                           ))}
                         </span>
                       ))}
                     </div>
-                    <span className="sc-label">{sc.label}</span>
+                    <span className="sc-label">{t(sc.label)}</span>
                   </div>
                 ))}
               </div>

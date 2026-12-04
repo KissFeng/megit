@@ -1,4 +1,5 @@
 import type { MenuItem } from './ContextMenu'
+import { tEn, type T } from './i18n'
 
 // %D chips as GraphView builds them: local and remote refs of the same name are
 // one chip carrying both flags, so a menu has to read the flags, not the name
@@ -20,15 +21,16 @@ export type BranchCtx = {
   hasRemote: boolean
   canLink: boolean // repo has a GitHub origin
   run: (action: BranchAction) => void
+  t?: T // translator; omitted = English, which is what the tests assert
 }
 
 // Which actions a chip offers. Pure and separate from GraphView so the rules that
 // matter — no Delete on the checked-out branch, no Rename on a remote-only chip —
 // are asserted in tests instead of clicked through in a browser.
-export function branchMenu(chip: RefChip, { current, hasRemote, canLink, run }: BranchCtx): MenuItem[] {
+export function branchMenu(chip: RefChip, { current, hasRemote, canLink, run, t = tEn }: BranchCtx): MenuItem[] {
   const items: MenuItem[] = []
   const add = (label: string, action: BranchAction, extra?: Partial<MenuItem>) =>
-    items.push({ label, onClick: () => run(action), ...extra })
+    items.push({ label: t(label), onClick: () => run(action), ...extra })
 
   if (chip.tag) {
     add('Delete tag', 'deleteTag', { danger: true })
@@ -51,8 +53,8 @@ export function branchMenu(chip: RefChip, { current, hasRemote, canLink, run }: 
       // remote chips too: a remote-tracking ref is exactly what you merge or rebase
       // onto once the local branch has diverged from it
       const ref = chipRef(chip)
-      add(`Merge ${ref} into ${current}`, 'merge')
-      add(`Rebase ${current} onto ${ref}`, 'rebase')
+      items.push({ label: t('Merge {ref} into {current}', { ref, current }), onClick: () => run('merge') })
+      items.push({ label: t('Rebase {current} onto {ref}', { ref, current }), onClick: () => run('rebase') })
     }
   }
 

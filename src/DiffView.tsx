@@ -4,7 +4,8 @@ import { ColorSchemeType } from 'diff2html/lib/types'
 import 'diff2html/bundles/css/diff2html.min.css'
 import { api } from './api'
 import { useTheme } from './theme'
-import { useSetting, setSetting } from './settingsStore'
+import { useSetting, setSetting, useT } from './settingsStore'
+import type { T } from './i18n'
 import { build, emit, gaps, parse, reveal, STEP, totalLines, type Dir, type Gap, type Model } from './diffExpand'
 import { diffMode, needsPatch } from './diffMode'
 
@@ -15,7 +16,8 @@ const ARROW: Record<Dir, string> = {
   down: 'M3 5.5 7 9.5 11 5.5',
   all: 'M3 6 7 2.5 11 6M3 9 7 12.5 11 9',
 }
-const LABEL: Record<Dir, string> = { up: `Expand up ${STEP} lines`, down: `Expand down ${STEP} lines`, all: 'Expand all' }
+const LABEL = (dir: Dir, t: T) =>
+  dir === 'up' ? t('Expand up {n} lines', { n: STEP }) : dir === 'down' ? t('Expand down {n} lines', { n: STEP }) : t('Expand all')
 
 // which arrows a gap gets: one shorter than a step collapses to a single
 // expand-all, and the file's first/last gap only expands one way
@@ -30,7 +32,7 @@ function dirs(gap: Gap): Dir[] {
 // gap, so the expanders are grafted onto its output rather than templated in.
 // They go in the line-number gutter, which is position:absolute — no row grows,
 // so the two side-by-side tables stay aligned.
-function decorate(root: HTMLElement, gapList: Gap[], split: boolean, onExpand: (g: Gap, d: Dir) => void) {
+function decorate(root: HTMLElement, gapList: Gap[], split: boolean, t: T, onExpand: (g: Gap, d: Dir) => void) {
   const lineClass = split ? 'd2h-code-side-linenumber' : 'd2h-code-linenumber'
   const contentClass = split ? 'd2h-code-side-line' : 'd2h-code-line'
   for (const tbody of Array.from(root.querySelectorAll('tbody.d2h-diff-tbody'))) {
@@ -49,8 +51,8 @@ function decorate(root: HTMLElement, gapList: Gap[], split: boolean, onExpand: (
         const b = document.createElement('button')
         b.className = 'diff-expand'
         b.type = 'button'
-        b.title = LABEL[dir]
-        b.setAttribute('aria-label', LABEL[dir])
+        b.title = LABEL(dir, t)
+        b.setAttribute('aria-label', LABEL(dir, t))
         b.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="${ARROW[dir]}"/></svg>`
         b.onclick = () => onExpand(gap, dir)
         group.append(b)
@@ -63,6 +65,7 @@ function decorate(root: HTMLElement, gapList: Gap[], split: boolean, onExpand: (
 // One side of an image diff. The blob endpoint 404s when the file didn't exist
 // on that side (added/deleted), which <img> reports as a load error.
 function ImagePane({ src, label }: { src: string; label: string }) {
+  const t = useT()
   const [missing, setMissing] = useState(false)
   const [dims, setDims] = useState('')
   useEffect(() => { setMissing(false); setDims('') }, [src])
@@ -70,13 +73,14 @@ function ImagePane({ src, label }: { src: string; label: string }) {
     <div className={`image-pane${missing ? ' missing' : ''}`}>
       <div className="image-pane-label">{label}{dims && <span> · {dims}</span>}</div>
       {missing
-        ? <div className="image-pane-none">absent</div>
+        ? <div className="image-pane-none">{t('absent')}</div>
         : <img src={src} onError={() => setMissing(true)} onLoad={e => setDims(`${e.currentTarget.naturalWidth}×${e.currentTarget.naturalHeight}`)} />}
     </div>
   )
 }
 
 export default function DiffView({ repo, hash, file, side, wipTick }: { repo: string; hash: string | null; file: string; side?: 'staged' | 'worktree'; wipTick: number }) {
+  const t = useT()
   const [resp, setResp] = useState<DiffResp | null>(null)
   const [error, setError] = useState('')
   const split = useSetting('diffSplit')
@@ -162,26 +166,26 @@ export default function DiffView({ repo, hash, file, side, wipTick }: { repo: st
     })
     ui.draw()
     ui.highlightCode()
-    decorate(el, gapList, split, (g, d) => expandRef.current(g, d))
+    decorate(el, gapList, split, t, (g, d) => expandRef.current(g, d))
     // expanding upward inserts lines above the clicked gap; offsetting by the
     // height added keeps that gap where the user clicked it
     el.scrollTop = dir && dir !== 'down' ? top + (el.scrollHeight - before) : top
     // rich: switching to source mounts a fresh .diff-html, and the `!el` guard
     // above means an effect that doesn't re-fire would leave it blank
-  }, [text, gapList, split, plain, theme, rich])
+  }, [text, gapList, split, plain, theme, rich, t])
 
   const toolbar = (mode.richToggle || mode.splitToggle) && (
     <div className="diff-toolbar">
       {mode.richToggle && (
         <div className="view-toggle">
-          <button className={rich ? 'active' : ''} aria-pressed={rich} onClick={() => pickRich(true)}>Rendered</button>
-          <button className={rich ? '' : 'active'} aria-pressed={!rich} onClick={() => pickRich(false)}>Source</button>
+          <button className={rich ? 'active' : ''} aria-pressed={rich} onClick={() => pickRich(true)}>{t('Rendered')}</button>
+          <button className={rich ? '' : 'active'} aria-pressed={!rich} onClick={() => pickRich(false)}>{t('Source')}</button>
         </div>
       )}
       {mode.splitToggle && (
         <div className="view-toggle">
-          <button className={split ? '' : 'active'} aria-pressed={!split} onClick={() => setSetting('diffSplit', false)}>Unified</button>
-          <button className={split ? 'active' : ''} aria-pressed={split} onClick={() => setSetting('diffSplit', true)}>Split</button>
+          <button className={split ? '' : 'active'} aria-pressed={!split} onClick={() => setSetting('diffSplit', false)}>{t('Unified')}</button>
+          <button className={split ? 'active' : ''} aria-pressed={split} onClick={() => setSetting('diffSplit', true)}>{t('Split')}</button>
         </div>
       )}
     </div>
@@ -201,25 +205,25 @@ export default function DiffView({ repo, hash, file, side, wipTick }: { repo: st
       }
       return (
         <div key="image" className="image-diff">
-          <ImagePane src={q('old')} label="Before" />
-          <ImagePane src={q('new')} label="After" />
+          <ImagePane src={q('old')} label={t('Before')} />
+          <ImagePane src={q('new')} label={t('After')} />
         </div>
       )
     }
     if (error) return <div key="state" className="diff-state error">{error}</div>
-    if (!resp) return <div key="state" className="diff-state">Loading…</div>
+    if (!resp) return <div key="state" className="diff-state">{t('Loading…')}</div>
     if (resp.tooLarge) {
       return (
         <div key="state" className="diff-state">
           <div>
-            <div>Diff too large ({Math.round((resp.size ?? 0) / 1024)} KB)</div>
-            <button onClick={() => load(true)}>Show anyway</button>
+            <div>{t('Diff too large ({kb} KB)', { kb: Math.round((resp.size ?? 0) / 1024) })}</div>
+            <button onClick={() => load(true)}>{t('Show anyway')}</button>
           </div>
         </div>
       )
     }
     return plain
-      ? <pre className="diff-plain">{text?.trim() || 'No changes'}</pre>
+      ? <pre className="diff-plain">{text?.trim() || t('No changes')}</pre>
       : <div key="html" ref={ref} className="diff-html" />
   }
 

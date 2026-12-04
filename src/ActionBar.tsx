@@ -3,6 +3,7 @@ import type { BranchHeader, Commit, StashEntry } from '../server/parse.ts'
 import { api, jsonInit } from './api'
 import { toolbar, type ToolbarAction } from './toolbar'
 import { toastErr } from './Toast'
+import { useT } from './settingsStore'
 
 // same 16-grid, 1.5-stroke glyphs as the commit panel's icons
 const icon = (d: string) => () => (
@@ -57,6 +58,7 @@ export default function ActionBar({ repo, commits, branch, remotes, stashes, dir
   busy: boolean
   onBusy: (p: Promise<unknown>) => void
 }) {
+  const t = useT()
   // HEAD's own row, detached included ("HEAD" without an arrow) — a branch can be
   // created there even though push and undo can't run. HEAD sits near the top of a
   // --date-order log, so this scan is short whatever the repo's size.
@@ -69,7 +71,7 @@ export default function ActionBar({ repo, commits, branch, remotes, stashes, dir
   // hoisting a shared abstraction; extract when a third appears.
   const post = (path: string, body: object, label: string) =>
     onBusy(api(`/api/${path}?repo=${encodeURIComponent(repo)}`, jsonInit('POST', body))
-      .catch(err => toastErr(`${label} failed:\n${(err as Error).message}`)))
+      .catch(err => toastErr(t('{label} failed:\n{message}', { label: t(label), message: (err as Error).message }))))
 
   const run = (action: ToolbarAction) => {
     switch (action) {
@@ -77,12 +79,12 @@ export default function ActionBar({ repo, commits, branch, remotes, stashes, dir
       case 'push': return void post('branch', { action: 'push' }, 'Push')
       case 'branch': {
         // ponytail: native prompt as the naming dialog, as the chip menu does
-        const name = prompt(`New branch at ${head!.hash.slice(0, 7)}`, '')
+        const name = prompt(t('New branch at {hash}', { hash: head!.hash.slice(0, 7) }), '')
         if (name) post('branch', { action: 'create', name, at: head!.hash }, 'Create branch')
         return
       }
       case 'stash': {
-        const message = prompt('Stash message', `WIP on ${branch.head ?? 'HEAD'}`)
+        const message = prompt(t('Stash message'), `WIP on ${branch.head ?? 'HEAD'}`)
         if (message === null) return
         return void post('stash', { action: 'push', message }, 'Stash save')
       }
@@ -116,11 +118,11 @@ export default function ActionBar({ repo, commits, branch, remotes, stashes, dir
             key={b.action}
             className="tb-btn"
             disabled={busy || !!b.disabled}
-            title={b.disabled ?? TITLES[b.action]}
+            title={t(b.disabled ?? TITLES[b.action])}
             onClick={() => run(b.action)}
           >
             <Icon />
-            {b.label}
+            {t(b.label)}
             {b.badge !== undefined && <span className="tb-badge">{b.badge}</span>}
           </button>
         )

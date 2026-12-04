@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api, jsonInit } from './api'
+import { useT } from './settingsStore'
 import { applyPicks, parseConflict, type Choice } from './conflict'
 
 type Resp = { content?: string; binary?: true; missing?: true; tooLarge?: true; size?: number }
@@ -14,20 +15,22 @@ function WholeFile({ note, busy, onPick, onMarkResolved }: {
   onPick: (a: 'ours' | 'theirs' | 'delete') => void
   onMarkResolved?: () => void // only when there is content to accept as-is
 }) {
+  const t = useT()
   return (
     <div className="cf-card">
-      <div className="cf-card-note">{note}</div>
+      <div className="cf-card-note">{t(note)}</div>
       <div className="cf-card-actions">
-        {onMarkResolved && <button className="primary" disabled={busy} onClick={onMarkResolved}>Mark resolved</button>}
-        <button disabled={busy} onClick={() => onPick('ours')}>Keep ours</button>
-        <button disabled={busy} onClick={() => onPick('theirs')}>Keep theirs</button>
-        <button className="danger" disabled={busy} onClick={() => onPick('delete')}>Delete file</button>
+        {onMarkResolved && <button className="primary" disabled={busy} onClick={onMarkResolved}>{t('Mark resolved')}</button>}
+        <button disabled={busy} onClick={() => onPick('ours')}>{t('Keep ours')}</button>
+        <button disabled={busy} onClick={() => onPick('theirs')}>{t('Keep theirs')}</button>
+        <button className="danger" disabled={busy} onClick={() => onPick('delete')}>{t('Delete file')}</button>
       </div>
     </div>
   )
 }
 
 export default function ConflictView({ repo, file, onResolved }: { repo: string; file: string; onResolved: () => void }) {
+  const t = useT()
   const [resp, setResp] = useState<Resp | null>(null)
   const [picks, setPicks] = useState<Map<number, Choice>>(new Map())
   const [error, setError] = useState('')
@@ -80,35 +83,35 @@ export default function ConflictView({ repo, file, onResolved }: { repo: string;
   const reset = (i: number) => setPicks(p => { const n = new Map(p); n.delete(i); return n })
 
   if (error) return <div className="diffview error">{error}</div>
-  if (!resp) return <div className="diffview empty">Loading…</div>
-  if (resp.tooLarge) return <div className="diffview empty">File too large to resolve here ({Math.round((resp.size ?? 0) / 1024)} KB) — use the terminal</div>
+  if (!resp) return <div className="diffview empty">{t('Loading…')}</div>
+  if (resp.tooLarge) return <div className="diffview empty">{t('File too large to resolve here ({kb} KB) — use the terminal', { kb: Math.round((resp.size ?? 0) / 1024) })}</div>
   if (resp.binary) return <div className="cf-view"><WholeFile note="Binary file — there is nothing to merge line by line." busy={busy} onPick={wholeFile} /></div>
   if (resp.missing) return <div className="cf-view"><WholeFile note="Deleted on one side and modified on the other." busy={busy} onPick={wholeFile} /></div>
   if (!segs) return <div className="cf-view"><WholeFile note="No conflict markers left in this file — it looks already resolved." busy={busy} onPick={wholeFile} onMarkResolved={markResolved} /></div>
 
   return (
     <div className="cf-view">
-      <div className="cf-progress">{picks.size} of {total} resolved</div>
+      <div className="cf-progress">{t('{n} of {total} resolved', { n: picks.size, total })}</div>
       {segs.map((s, i) => {
         if (s.kind === 'context') return <pre key={i} className="cf-context">{s.lines.join('')}</pre>
         const chosen = picks.get(i)
         return (
           <div key={i} className={`cf-block${chosen ? ' picked' : ''}`}>
             <div className="cf-bar">
-              <span className="cf-side-name">{s.block.oursLabel || 'ours'}</span>
+              <span className="cf-side-name">{s.block.oursLabel || t('ours')}</span>
               {chosen ? (
                 <>
-                  <span className="cf-chosen">took {chosen}</span>
-                  <button disabled={busy} onClick={() => reset(i)}>Reset</button>
+                  <span className="cf-chosen">{t('took {choice}', { choice: t(chosen) })}</span>
+                  <button disabled={busy} onClick={() => reset(i)}>{t('Reset')}</button>
                 </>
               ) : (
                 CHOICES.map(([c, label]) => (
-                  <button key={c} disabled={busy} onClick={() => pick(i, c)}>{label}</button>
+                  <button key={c} disabled={busy} onClick={() => pick(i, c)}>{t(label)}</button>
                 ))
               )}
             </div>
             {(!chosen || chosen === 'ours' || chosen === 'both') && <pre className="cf-ours">{s.block.ours.join('')}</pre>}
-            {!chosen && <div className="cf-mid">{s.block.theirsLabel || 'theirs'}</div>}
+            {!chosen && <div className="cf-mid">{s.block.theirsLabel || t('theirs')}</div>}
             {(!chosen || chosen === 'theirs' || chosen === 'both') && <pre className="cf-theirs">{s.block.theirs.join('')}</pre>}
           </div>
         )

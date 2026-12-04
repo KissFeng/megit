@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { CommitMeta, StatusEntry } from '../server/parse.ts'
 import { api, jsonInit } from './api'
+import { useT } from './settingsStore'
+import type { T } from './i18n'
 import { useAvatar, initials } from './avatar'
 import type { Selection } from './RepoView'
 import { buildTree, type TreeNode } from './tree'
@@ -11,9 +13,9 @@ const COUNT_LABEL: [string, string, string][] = [['M', 'modified', '#e5c07b'], [
 
 // Rewriting a commit a remote already has would need a force push, which megit won't
 // do — so it takes a second, explicit yes. Anything else rethrows to the error line.
-const confirmRewrite = (err: Error) => {
+const confirmRewrite = (err: Error, t: T) => {
   if (!/already pushed/.test(err.message)) throw err
-  return confirm(`This commit is ${err.message}.\n\nRewriting it changes its sha, so the remote would need a force push — which megit won't do for you.\n\nRewrite anyway?`)
+  return confirm(t('This commit is {reason}.\n\nRewriting it changes its sha, so the remote would need a force push — which megit won\'t do for you.\n\nRewrite anyway?', { reason: t(err.message) }))
 }
 
 const fmtWhen = (unix: number) =>
@@ -49,12 +51,13 @@ function Face({ repo, name, email }: { repo: string; name: string; email: string
 }
 
 function Person({ repo, name, email, verb, date }: { repo: string; name: string; email: string; verb: string; date: number }) {
+  const t = useT()
   return (
     <div className="person">
       <Face repo={repo} name={name} email={email} />
       <div className="person-text">
         <span className="person-name">{name}</span>
-        <span className="person-when">{verb} {fmtWhen(date)}</span>
+        <span className="person-when">{t(verb)} {fmtWhen(date)}</span>
       </div>
     </div>
   )
@@ -172,6 +175,7 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
   onCommitted: (hash: string) => void
   onChanged: () => void // staged/discarded — refetch, selection stays put
 }) {
+  const t = useT()
   const [fetched, setFetched] = useState<StatusEntry[]>([])
   const [meta, setMeta] = useState<CommitMeta | null>(null)
   const [error, setError] = useState('')
@@ -237,7 +241,7 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
     setError('')
     api<{ hash?: string }>(`/api/wip?repo=${encodeURIComponent(repo)}`, jsonInit('POST', body))
       .then(after)
-      .catch((err: Error) => setError(`${label} failed: ${err.message}`))
+      .catch((err: Error) => setError(t('{label} failed: {message}', { label: t(label), message: err.message })))
       .finally(() => setBusy(false))
   }
   const stage = (path: string) => wipPost({ action: 'stage', path }, 'Stage', onChanged)
@@ -248,18 +252,18 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
     // untracked has no index copy to restore from, so discarding it is a delete —
     // the wording has to say which one is about to happen
     const what = status === '?'
-      ? `Delete untracked file ${path}?`
-      : `Discard changes to ${path}?\n\nThe file goes back to its staged content.`
-    if (confirm(`${what}\n\nThis cannot be undone.`)) wipPost({ action: 'discard-file', path }, 'Discard', onChanged)
+      ? t('Delete untracked file {path}?', { path })
+      : t('Discard changes to {path}?\n\nThe file goes back to its staged content.', { path })
+    if (confirm(`${what}\n\n${t('This cannot be undone.')}`)) wipPost({ action: 'discard-file', path }, 'Discard', onChanged)
   }
   const discardAll = () => {
     const n = sides.unstaged.length
     if (!n) return
-    if (!confirm(`Discard all ${n} unstaged change${n > 1 ? 's' : ''}?\n\nTracked files go back to their staged content and untracked files are deleted. Staged changes are kept. This cannot be undone — stash them instead to keep them.`)) return
+    if (!confirm(t(n > 1 ? 'Discard all {n} unstaged changes?\n\nTracked files go back to their staged content and untracked files are deleted. Staged changes are kept. This cannot be undone — stash them instead to keep them.' : 'Discard the unstaged change?\n\nTracked files go back to their staged content and untracked files are deleted. Staged changes are kept. This cannot be undone — stash them instead to keep them.', { n }))) return
     wipPost({ action: 'discard' }, 'Discard', onChanged)
   }
   const stashScope = (scope: 'staged' | 'unstaged') => {
-    const message = prompt(`Stash ${scope} changes as`, `${scope === 'staged' ? 'Staged' : 'Unstaged'} changes on ${branch ?? 'HEAD'}`)
+    const message = prompt(t(scope === 'staged' ? 'Stash staged changes as' : 'Stash unstaged changes as'), t(scope === 'staged' ? 'Staged changes on {branch}' : 'Unstaged changes on {branch}', { branch: branch ?? 'HEAD' }))
     if (message !== null) wipPost({ action: 'stash', scope, message }, 'Stash', onChanged)
   }
   const commit = () => {
@@ -276,14 +280,14 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
     setBusy(true)
     setError('')
     post(false)
-      .catch((err: Error) => (confirmRewrite(err) ? post(true) : null))
+      .catch((err: Error) => (confirmRewrite(err, t) ? post(true) : null))
       .then(r => {
         if (!r) return
         setMsg('')
         setAmend(false)
         if (r.hash) onCommitted(r.hash)
       })
-      .catch((err: Error) => setError(`Amend failed: ${err.message}`))
+      .catch((err: Error) => setError(t('Amend failed: {message}', { message: err.message })))
       .finally(() => setBusy(false))
   }
 
@@ -295,7 +299,7 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
     if (!on || !head) return
     api<{ meta: CommitMeta }>(`/api/commit?repo=${encodeURIComponent(repo)}&hash=${head}`)
       .then(r => setMsg(m => (m.trim() ? m : r.meta.message)))
-      .catch((err: Error) => setError(`Read last commit failed: ${err.message}`))
+      .catch((err: Error) => setError(t('Read last commit failed: {message}', { message: err.message })))
   }
 
   const save = () => {
@@ -311,7 +315,7 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
       setError('')
       api<{ hash: string }>(`/api/stash?repo=${encodeURIComponent(repo)}`, jsonInit('POST', { action: 'retitle', hash: selection.hash, message }))
         .then(r => { setDraft(null); onCommitted(r.hash) })
-        .catch((err: Error) => setError(`Edit message failed: ${err.message}`))
+        .catch((err: Error) => setError(t('Edit message failed: {message}', { message: err.message })))
         .finally(() => setSaving(false))
       return
     }
@@ -320,9 +324,9 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
     setSaving(true)
     setError('')
     post(false)
-      .catch((err: Error) => (confirmRewrite(err) ? post(true) : null))
+      .catch((err: Error) => (confirmRewrite(err, t) ? post(true) : null))
       .then(r => { if (r) { setDraft(null); onCommitted(r.hash) } })
-      .catch((err: Error) => setError(`Edit message failed: ${err.message}`))
+      .catch((err: Error) => setError(t('Edit message failed: {message}', { message: err.message })))
       .finally(() => setSaving(false))
   }
 
@@ -337,7 +341,7 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
                 <div className="commit-subject">
                   {subject}
                   {(canAmend || isStash) && (
-                    <button className="msg-edit" title={isStash ? 'Edit stash message' : 'Edit message (amends this commit)'} aria-label="Edit message" onClick={() => setDraft(meta.message)}>
+                    <button className="msg-edit" title={t(isStash ? 'Edit stash message' : 'Edit message (amends this commit)')} aria-label={t('Edit message')} onClick={() => setDraft(meta.message)}>
                       <PencilIcon />
                     </button>
                   )}
@@ -359,9 +363,9 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
                   }}
                 />
                 <div className="msg-actions">
-                  <span className="msg-hint">⌘↵ save · esc cancel</span>
-                  <button onClick={() => setDraft(null)} disabled={saving}>Cancel</button>
-                  <button className="primary" onClick={save} disabled={saving || !draft.trim()}>Save</button>
+                  <span className="msg-hint">{t('⌘↵ save · esc cancel')}</span>
+                  <button onClick={() => setDraft(null)} disabled={saving}>{t('Cancel')}</button>
+                  <button className="primary" onClick={save} disabled={saving || !draft.trim()}>{t('Save')}</button>
                 </div>
               </>
             )}
@@ -379,7 +383,7 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
         <div className="composer">
           <textarea
             className="msg-box"
-            placeholder="Commit message"
+            placeholder={t('Commit message')}
             value={msg}
             disabled={busy}
             onChange={e => setMsg(e.target.value)}
@@ -394,17 +398,17 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
             {head && !sides.conflicts.length && (
               <label className="amend-toggle">
                 <input type="checkbox" checked={amend} disabled={busy} onChange={e => toggleAmend(e.target.checked)} />
-                Amend last commit
+                {t('Amend last commit')}
               </label>
             )}
             <span className="msg-hint">{canCommit ? '⌘↵' : ''}</span>
             <button className="primary" onClick={commit} disabled={busy || !canCommit}>
-              {amend ? 'Amend' : 'Commit'}{sides.staged.length ? ` ${sides.staged.length}` : ''}
+              {t(amend ? 'Amend' : 'Commit')}{sides.staged.length ? ` ${sides.staged.length}` : ''}
             </button>
           </div>
           {amend && (
             <div className="amend-warn">
-              Rewrites {head?.slice(0, 7)} — its sha changes{sides.staged.length ? ` and the ${sides.staged.length} staged change${sides.staged.length > 1 ? 's' : ''} fold in` : ''}. A commit that is already pushed would need a force push.
+              {t(sides.staged.length === 0 ? 'Rewrites {hash} — its sha changes. A commit that is already pushed would need a force push.' : sides.staged.length === 1 ? 'Rewrites {hash} — its sha changes and the staged change folds in. A commit that is already pushed would need a force push.' : 'Rewrites {hash} — its sha changes and the {n} staged changes fold in. A commit that is already pushed would need a force push.', { hash: head?.slice(0, 7) ?? '', n: sides.staged.length })}
             </div>
           )}
         </div>
@@ -412,50 +416,50 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
       <div className="files-head">
         <span className="files-counts">
           {COUNT_LABEL.filter(([s]) => counts[s]).map(([s, label, color]) => (
-            <span key={s} className="files-count"><b style={{ color }}>{counts[s]}</b> {label}</span>
+            <span key={s} className="files-count"><b style={{ color }}>{counts[s]}</b> {t(label)}</span>
           ))}
         </span>
         <span className="view-toggle">
-          <button className={view === 'path' ? 'active' : ''} onClick={() => setViewPersist('path')}>Path</button>
-          <button className={view === 'tree' ? 'active' : ''} onClick={() => setViewPersist('tree')}>Tree</button>
+          <button className={view === 'path' ? 'active' : ''} onClick={() => setViewPersist('path')}>{t('Path')}</button>
+          <button className={view === 'tree' ? 'active' : ''} onClick={() => setViewPersist('tree')}>{t('Tree')}</button>
         </span>
       </div>
       {isWip ? (
         // staged on top, nearest the composer it feeds
         <div className="filelist">
-          <SectionHead label="Staged Changes" count={sides.staged.length} shut={shut.staged}
+          <SectionHead label={t('Staged Changes')} count={sides.staged.length} shut={shut.staged}
             onToggle={() => setShut(s => ({ ...s, staged: !s.staged }))}>
-            <button title="Stash staged changes" aria-label="Stash staged changes" onClick={() => stashScope('staged')} disabled={busy}><StashIcon /></button>
-            <button title="Unstage all changes" aria-label="Unstage all changes" onClick={unstageAll} disabled={busy}><MinusIcon /></button>
+            <button title={t('Stash staged changes')} aria-label={t('Stash staged changes')} onClick={() => stashScope('staged')} disabled={busy}><StashIcon /></button>
+            <button title={t('Unstage all changes')} aria-label={t('Unstage all changes')} onClick={unstageAll} disabled={busy}><MinusIcon /></button>
           </SectionHead>
           {!shut.staged && (
-            <FileList files={sides.staged} side="staged" actions={[{ Icon: MinusIcon, title: 'Unstage', run: unstage }]}
-              view={view} collapsed={collapsed} onToggle={onToggle} file={file} fileSide={fileSide} onFileSelect={onFileSelect} empty="Nothing staged" />
+            <FileList files={sides.staged} side="staged" actions={[{ Icon: MinusIcon, title: t('Unstage'), run: unstage }]}
+              view={view} collapsed={collapsed} onToggle={onToggle} file={file} fileSide={fileSide} onFileSelect={onFileSelect} empty={t('Nothing staged')} />
           )}
           {/* stage/unstage last among the icons: same spot as the per-row +/− below it */}
-          <SectionHead label="Changes" count={sides.unstaged.length} shut={shut.unstaged}
+          <SectionHead label={t('Changes')} count={sides.unstaged.length} shut={shut.unstaged}
             onToggle={() => setShut(s => ({ ...s, unstaged: !s.unstaged }))}>
-            <button title="Stash unstaged changes" aria-label="Stash unstaged changes" onClick={() => stashScope('unstaged')} disabled={busy}><StashIcon /></button>
-            <button className="danger" title="Discard all changes" aria-label="Discard all changes" onClick={discardAll} disabled={busy}><TrashIcon /></button>
-            <button title="Stage all changes" aria-label="Stage all changes" onClick={stageAll} disabled={busy}><PlusIcon /></button>
+            <button title={t('Stash unstaged changes')} aria-label={t('Stash unstaged changes')} onClick={() => stashScope('unstaged')} disabled={busy}><StashIcon /></button>
+            <button className="danger" title={t('Discard all changes')} aria-label={t('Discard all changes')} onClick={discardAll} disabled={busy}><TrashIcon /></button>
+            <button title={t('Stage all changes')} aria-label={t('Stage all changes')} onClick={stageAll} disabled={busy}><PlusIcon /></button>
           </SectionHead>
           {!shut.unstaged && (
             <FileList files={sides.unstaged} side="worktree"
               actions={[
-                { Icon: TrashIcon, title: 'Discard changes', danger: true, run: discardFile },
-                { Icon: PlusIcon, title: 'Stage', run: stage },
+                { Icon: TrashIcon, title: t('Discard changes'), danger: true, run: discardFile },
+                { Icon: PlusIcon, title: t('Stage'), run: stage },
               ]}
-              view={view} collapsed={collapsed} onToggle={onToggle} file={file} fileSide={fileSide} onFileSelect={onFileSelect} empty="Nothing to stage" />
+              view={view} collapsed={collapsed} onToggle={onToggle} file={file} fileSide={fileSide} onFileSelect={onFileSelect} empty={t('Nothing to stage')} />
           )}
           {/* last, and only while it has rows. No Stage or Discard on these rows —
               clicking one opens the resolver, which is the only way through. */}
           {sides.conflicts.length > 0 && (
             <>
-              <SectionHead label="Merge Changes" count={sides.conflicts.length} shut={shut.conflicts}
+              <SectionHead label={t('Merge Changes')} count={sides.conflicts.length} shut={shut.conflicts}
                 onToggle={() => setShut(s => ({ ...s, conflicts: !s.conflicts }))} />
               {!shut.conflicts && (
                 <FileList files={sides.conflicts} side="worktree" actions={[]}
-                  view={view} collapsed={collapsed} onToggle={onToggle} file={file} fileSide={fileSide} onFileSelect={onFileSelect} empty="No conflicts" />
+                  view={view} collapsed={collapsed} onToggle={onToggle} file={file} fileSide={fileSide} onFileSelect={onFileSelect} empty={t('No conflicts')} />
               )}
             </>
           )}
@@ -470,7 +474,7 @@ export default function CommitPanel({ repo, selection, status, file, fileSide, o
               return <FileRow key={f.path} path={f.path} name={f.path.slice(cut)} dir={cut ? f.path.slice(0, cut) : undefined} status={f.status} depth={0} selected={file === f.path} onClick={() => onFileSelect(f.path)} />
             })
           )}
-          {!error && files.length === 0 && <div className="empty">No changes</div>}
+          {!error && files.length === 0 && <div className="empty">{t('No changes')}</div>}
         </div>
       )}
     </div>

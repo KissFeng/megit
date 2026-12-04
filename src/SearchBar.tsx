@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useT } from './settingsStore'
 
 // The find-bar from the GitKraken reference: magnifier, input, counter, then the
 // deep-search globe and the prev/next/close controls.
@@ -21,6 +22,7 @@ export default function SearchBar({
   onClose: () => void
 }) {
   const ref = useRef<HTMLInputElement>(null)
+  const t = useT()
   // seq, not a mount-only effect: ⌘F while the bar is already open must re-focus and
   // select, so the next query replaces the last one instead of appending to it.
   useEffect(() => { ref.current?.focus(); ref.current?.select() }, [seq])
@@ -34,8 +36,8 @@ export default function SearchBar({
       <input
         ref={ref}
         value={value}
-        placeholder="Search commits"
-        aria-label="Search commits"
+        placeholder={t('Search commits')}
+        aria-label={t('Search commits')}
         onChange={e => onChange(e.target.value)}
         // Enter lives on the input rather than the window listener: it must only step
         // matches while the bar has focus, and it must not fight the commit-message form.
@@ -47,15 +49,15 @@ export default function SearchBar({
         }}
       />
       <span className="count">{count}</span>
-      <button className={`deep${deep ? ' active' : ''}`} onClick={onDeep} title="Search all history" aria-label="Search all history">
+      <button className={`deep${deep ? ' active' : ''}`} onClick={onDeep} title={t('Search all history')} aria-label={t('Search all history')}>
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="12" cy="12" r="9" />
           <path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18" />
         </svg>
       </button>
-      <button onClick={onPrev} title="Previous match (⇧⏎)" aria-label="Previous match">↑</button>
-      <button onClick={onNext} title="Next match (⏎)" aria-label="Next match">↓</button>
-      <button onClick={onClose} title="Close (Esc)" aria-label="Close search">✕</button>
+      <button onClick={onPrev} title={t('Previous match (⇧⏎)')} aria-label={t('Previous match')}>↑</button>
+      <button onClick={onNext} title={t('Next match (⏎)')} aria-label={t('Next match')}>↓</button>
+      <button onClick={onClose} title={t('Close (Esc)')} aria-label={t('Close search')}>✕</button>
     </div>
   )
 }

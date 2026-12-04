@@ -5,6 +5,7 @@ import DirBrowser from './DirBrowser'
 import RepoView from './RepoView'
 import Toasts, { toastErr } from './Toast'
 import Settings from './SettingsDialog'
+import { tr, useT } from './settingsStore'
 
 // hasTerminal is server-reported: node-pty is optional and has no Linux prebuild
 export type Config = { repos: string[]; activeRepo: string | null; recent: string[]; hasTerminal: boolean; home: string; linked: string[] }
@@ -24,7 +25,7 @@ class Boundary extends Component<{ children: ReactNode }, { err: Error | null }>
       <div className="empty">
         <div>
           <div className="error">{this.state.err.message}</div>
-          <button onClick={() => this.setState({ err: null })}>Try again</button>
+          <button onClick={() => this.setState({ err: null })}>{tr('Try again')}</button>
         </div>
       </div>
     )
@@ -32,6 +33,7 @@ class Boundary extends Component<{ children: ReactNode }, { err: Error | null }>
 }
 
 export default function App() {
+  const t = useT()
   const [cfg, setCfg] = useState<Config | null>(null)
   const [browsing, setBrowsing] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -84,7 +86,7 @@ export default function App() {
             <RepoView repo={cfg.activeRepo} home={cfg.home} linked={linked.includes(cfg.activeRepo)} onOpen={open} onRemove={() => close(cfg.activeRepo!)} hasTerminal={cfg.hasTerminal} />
           </Boundary>
         )
-        : <div className="empty">No repository open — add one with “+”</div>}
+        : <div className="empty">{t('No repository open — add one with “+”')}</div>}
       <Toasts />
     </div>
   )

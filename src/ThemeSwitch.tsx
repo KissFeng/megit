@@ -1,4 +1,5 @@
 import { toggleTheme, useTheme } from './theme'
+import { useT } from './settingsStore'
 
 const Sun = () => (
   <svg viewBox="0 0 24 24" width="10" height="10" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
@@ -14,8 +15,9 @@ const Moon = () => (
 )
 
 export default function ThemeSwitch() {
+  const t = useT()
   return (
-    <label className="theme-switch" title="Toggle light/dark theme (⌘⇧0)">
+    <label className="theme-switch" title={t('Toggle light/dark theme (⌘⇧0)')}>
       <input type="checkbox" checked={useTheme() === 'light'} onChange={toggleTheme} />
       <Sun />
       <Moon />

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { base, tilde } from './paths'
+import { useT } from './settingsStore'
 
 export default function TabBar({ repos, home, linked, active, onSelect, onAdd, onClose, onReorder, onReorderEnd, onSettings }: {
   repos: string[]
@@ -14,6 +15,7 @@ export default function TabBar({ repos, home, linked, active, onSelect, onAdd, o
   onSettings: () => void
 }) {
   const [dragIdx, setDragIdx] = useState<number | null>(null)
+  const t = useT()
   return (
     <div className="tabbar">
       {/* One flex box so the version sits on the logo's bottom edge by construction,
@@ -46,7 +48,7 @@ export default function TabBar({ repos, home, linked, active, onSelect, onAdd, o
           onDragEnd={() => { setDragIdx(null); onReorderEnd() }}
         >
           {wt ? `⎇ ${base(r)}` : base(r)}
-          <button className="tab-close" title={`Close ${base(r)}`} aria-label={`Close ${base(r)}`} onClick={e => { e.stopPropagation(); onClose(r) }}>
+          <button className="tab-close" title={t('Close {name}', { name: base(r) })} aria-label={t('Close {name}', { name: base(r) })} onClick={e => { e.stopPropagation(); onClose(r) }}>
             {/* SVG, not a × glyph: a text glyph is placed by the font's baseline, so flex centering
                 centers its line box and leaves the visible ink off-centre. This cross is symmetric
                 about the viewBox centre, and as a flex item it has no baseline to fight. */}
@@ -58,7 +60,7 @@ export default function TabBar({ repos, home, linked, active, onSelect, onAdd, o
         )
       })}
       <button className="tab-add" onClick={onAdd}>+</button>
-      <button className="tab-cog" onClick={onSettings} title="Settings" aria-label="Settings">
+      <button className="tab-cog" onClick={onSettings} title={t('Settings')} aria-label={t('Settings')}>
         {/* Inline SVG, not an icon package — runtime dependencies stay at ws. */}
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="3" />

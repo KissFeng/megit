@@ -9,6 +9,10 @@ surface, and the HTTP API may change in any minor release.
 
 ## [Unreleased]
 
+### Added
+
+- Language setting (Auto / English / 简体中文) in Settings. Covers the settings dialog, toolbar, graph and menus, commit panel, diff and conflict views, terminal and worktree strip; git's own error output stays English.
+
 ## [0.15.0] - 2026-11-04
 
 ### Added

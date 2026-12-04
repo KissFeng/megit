@@ -1,4 +1,5 @@
 import type { OpKind } from '../server/operation.ts'
+import { useT } from './settingsStore'
 
 const VERB: Record<OpKind, string> = {
   merge: 'Merging',
@@ -14,17 +15,18 @@ export default function ConflictBanner({ op, conflicts, busy, onAbort, onContinu
   onAbort: () => void
   onContinue: () => void
 }) {
+  const t = useT()
   return (
     <div className="conflict-banner">
-      <span className="cb-verb">{VERB[op.kind]}</span>
+      <span className="cb-verb">{t(VERB[op.kind])}</span>
       {op.label && <span className="cb-label">{op.label}</span>}
       <span className="cb-count">
         {conflicts === 0
-          ? 'all conflicts resolved'
-          : `${conflicts} conflict${conflicts > 1 ? 's' : ''} remaining`}
+          ? t('all conflicts resolved')
+          : t(conflicts > 1 ? '{n} conflicts remaining' : '{n} conflict remaining', { n: conflicts })}
       </span>
-      <button className="danger" disabled={busy} onClick={onAbort}>Abort</button>
-      <button className="primary" disabled={busy || conflicts > 0} onClick={onContinue}>Continue</button>
+      <button className="danger" disabled={busy} onClick={onAbort}>{t('Abort')}</button>
+      <button className="primary" disabled={busy || conflicts > 0} onClick={onContinue}>{t('Continue')}</button>
     </div>
   )
 }

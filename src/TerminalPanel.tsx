@@ -3,7 +3,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { useTheme } from './theme'
-import { getSettings, subscribe } from './settingsStore'
+import { getSettings, subscribe, useT } from './settingsStore'
 import { DEFAULT_STACK, fontStack } from './settings'
 
 // this module is React.lazy-loaded — xterm.js stays out of the main bundle
@@ -47,6 +47,7 @@ function TermPane({ repo, pane, closable, onExit, onSplit }: {
   const termRef = useRef<Terminal | null>(null)
   const killRef = useRef<() => void>(() => {})
   const theme = useTheme()
+  const t = useT()
 
   // the effect owns the socket and must not re-run when a callback identity changes —
   // that would kill and respawn the shell on every parent render
@@ -139,7 +140,7 @@ function TermPane({ repo, pane, closable, onExit, onSplit }: {
     <div className="term-pane">
       {closable && (
         <button className="term-pane-kill" onClick={() => killRef.current()}
-          title="Kill this pane" aria-label={`Kill terminal pane ${pane + 1}`}>✕</button>
+          title={t('Kill this pane')} aria-label={t('Kill terminal pane {n}', { n: pane + 1 })}>✕</button>
       )}
       <div className="term-host" ref={hostRef} />
     </div>
@@ -147,6 +148,7 @@ function TermPane({ repo, pane, closable, onExit, onSplit }: {
 }
 
 export default function TerminalPanel({ repo, onClose }: { repo: string; onClose: () => void }) {
+  const t = useT()
   const [height, setHeight] = useState(() => Number(localStorage.getItem('megit-term-h')) || 220)
   const [panes, setPanes] = useState<number[]>(() => panesByRepo.get(repo) ?? [0])
 
@@ -190,17 +192,17 @@ export default function TerminalPanel({ repo, onClose }: { repo: string; onClose
             <path d="M4 17l6-5-6-5" />
             <path d="M12 19h8" />
           </svg>
-          Terminal
+          {t('Terminal')}
         </span>
         <span className="term-head-actions">
           <button className="term-close" onClick={split} disabled={panes.length >= MAX_PANES}
-            title="Split terminal (⌘D)" aria-label="Split terminal">
+            title={t('Split terminal (⌘D)')} aria-label={t('Split terminal')}>
             <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.4">
               <rect x="1.7" y="2.7" width="12.6" height="10.6" rx="1.5" />
               <path d="M8 2.7v10.6" />
             </svg>
           </button>
-          <button className="term-close" onClick={onClose} title="Close terminal (⌘J)" aria-label="Close terminal">✕</button>
+          <button className="term-close" onClick={onClose} title={t('Close terminal (⌘J)')} aria-label={t('Close terminal')}>✕</button>
         </span>
       </div>
       <div className="term-panes">

@@ -9,7 +9,7 @@
 
 ## Reporting a vulnerability
 
-Report privately through [GitHub's security advisory form](https://github.com/vuongvu1/megit/security/advisories/new). Please don't open a public issue for a vulnerability.
+Report privately through [GitHub's security advisory form](https://github.com/KissFeng/megit/security/advisories/new). Please don't open a public issue for a vulnerability.
 
 Expect a first reply within a week. If a fix is warranted it ships in the next patch release, credited unless you'd rather not be.
 
@@ -45,7 +45,7 @@ megit's runtime dependency tree is three packages: `ws`, plus the optional `node
 
 What they do report is mostly a description of what megit is. A git GUI with an embedded terminal genuinely uses **shell access**, **filesystem access**, **environment variable access** and **native code** (the PTY binding), and it genuinely runs an **install script** (`node-gyp` building that binding). `node-pty` loads through a dynamic `import()` so it costs nothing until you open the terminal, which also shows up as **dynamic require**. **Network access** in megit itself is the avatar resolution described above; in the dependencies it is `ws`, which is a WebSocket library. None of these are findings so much as an accurate inventory.
 
-The one class worth spelling out is [Socket](https://socket.dev/npm/package/megit-app)'s `gptAnomaly`, "AI-detected potential code anomaly", because the name suggests more than the contents. It was last triaged in detail at 0.8.0, which reported three instances — all in dependency files, none in megit's own code:
+The one class worth spelling out is [Socket](https://socket.dev)'s `gptAnomaly`, "AI-detected potential code anomaly", because the name suggests more than the contents. It was last triaged in detail at 0.8.0, which reported three instances — all in dependency files, none in megit's own code:
 
 - `ws` → `lib/event-target.js`. Socket's own analysis text concludes it is a standard EventTarget mixin with "no suspicious patterns such as dynamic code execution, hardcoded secrets, or network activity".
 - `node-addon-api` → `tools/clang-format.js`, reached transitively through `node-pty`. Socket's text again concludes it is a "legitimate formatting helper" with no malicious behaviour. It is a repo tooling script that never executes at runtime.
@@ -53,7 +53,7 @@ The one class worth spelling out is [Socket](https://socket.dev/npm/package/megi
 
 Clearing the first two from megit's side would mean dropping `ws` for a hand-rolled RFC 6455 implementation, and clearing the third would mean dropping the terminal. Neither trade is worth making for findings whose own evidence says they are benign. Given the enforcement notes above, an anomaly reported against a file megit itself ships would be a genuine surprise — please report one if you see it.
 
-Socket's **URL strings** alert is an inventory of every URL literal in the published tarball, and most of its entries are not megit's: React's `react.dev/errors/`, XML namespace constants, highlight.js issue links, and the GitHub links in diff2html's syntax themes all arrive inside the bundled `dist/`. The ones megit itself contributes are `127.0.0.1` for the loopback bind and the CLI's liveness probe, `http://localhost` as the required base argument to `new URL(req.url, base)` when parsing a relative request path, `github.com/vuongvu1/megit` for the link in Settings, and the avatar endpoints listed in the threat model. The alert reports that URLs exist in the source, not that any of them is contacted — only the avatar endpoints ever are, and only with avatars on.
+Socket's **URL strings** alert is an inventory of every URL literal in the published tarball, and most of its entries are not megit's: React's `react.dev/errors/`, XML namespace constants, highlight.js issue links, and the GitHub links in diff2html's syntax themes all arrive inside the bundled `dist/`. The ones megit itself contributes are `127.0.0.1` for the loopback bind and the CLI's liveness probe, `http://localhost` as the required base argument to `new URL(req.url, base)` when parsing a relative request path, `github.com/KissFeng/megit` for the link in Settings, and the avatar endpoints listed in the threat model. The alert reports that URLs exist in the source, not that any of them is contacted — only the avatar endpoints ever are, and only with avatars on.
 
 A related false positive worth knowing about if you scan the tarball yourself: dotted-quad matches such as `1.23.82.72` or `3.3.6.6` are not IP addresses. They are runs of SVG path coordinates in the bundled icons, which an IPv4 regex cannot tell apart from an address.
 

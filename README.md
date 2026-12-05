@@ -1,6 +1,6 @@
 # <img src="public/logo.svg" width="28"/> megit
 
-[![npm](https://img.shields.io/npm/v/megit-app?logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/megit-app) [![CI](https://img.shields.io/github/actions/workflow/status/vuongvu1/megit/ci.yml?branch=main&logo=github&label=CI)](https://github.com/vuongvu1/megit/actions/workflows/ci.yml) [![downloads](https://img.shields.io/npm/dm/megit-app?color=0A7EA4)](https://www.npmjs.com/package/megit-app) [![unpacked size](https://img.shields.io/npm/unpacked-size/megit-app?color=0A7EA4)](https://www.npmjs.com/package/megit-app?activeTab=code) [![license](https://img.shields.io/npm/l/megit-app?color=0A7EA4)](LICENSE)
+[![release](https://img.shields.io/github/v/release/KissFeng/megit?logo=github&color=CB3837)](https://github.com/KissFeng/megit/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/KissFeng/megit/ci.yml?branch=main&logo=github&label=CI)](https://github.com/KissFeng/megit/actions/workflows/ci.yml) [![downloads](https://img.shields.io/github/downloads/KissFeng/megit/total?color=0A7EA4)](https://github.com/KissFeng/megit/releases) [![license](https://img.shields.io/github/license/KissFeng/megit?color=0A7EA4)](LICENSE)
 
 A git repository viewer that runs in your browser. Commit graph with real branch lanes, diffs including your uncommitted work, stashes, staging, search, and a shell — pointed at as many local repos as you like, each in its own tab.
 
@@ -12,8 +12,11 @@ It writes, too: stage/unstage/discard, commit and amend, branch and tag create/d
 
 Requires Node ≥ 22. The package is 1.8 MB, with `ws` as its only runtime dependency and no install scripts.
 
+megit ships as a package tarball attached to each [GitHub release](https://github.com/KissFeng/megit/releases), not through the npm registry. Install it once:
+
 ```bash
-npx megit-app
+npm i -g https://github.com/KissFeng/megit/releases/latest/download/megit.tgz
+megit
 ```
 
 That starts the server on port 3411 — set `PORT` to change that — and opens your browser at it. <kbd>Ctrl</kbd><kbd>C</kbd> stops it.
@@ -21,15 +24,13 @@ That starts the server on port 3411 — set `PORT` to change that — and opens 
 **To keep it running after you close the terminal:**
 
 ```bash
-npx megit-app start
-npx megit-app stop
+megit start
+megit stop
 ```
 
-`start` restarts a server that is already running, so a fresh version takes effect.
+`start` restarts a server that is already running, so a fresh version takes effect. To upgrade, run the same `npm i -g` command again — the URL always points at the latest release.
 
-Or install it once with `npm i -g megit-app` and run `megit`, `megit start` and `megit stop` from anywhere; upgrade later with `npm i -g megit-app@latest`.
-
-<sub>The package is `megit-app`; `megit` on npm is unrelated, so keep the `-app`. The installed command is still `megit`.</sub>
+To try it without installing: `npx --package=https://github.com/KissFeng/megit/releases/latest/download/megit.tgz megit`. Each release also carries a versioned `megit-app-<version>.tgz` if you want to pin one.
 
 ## Features
 

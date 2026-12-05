@@ -77,7 +77,7 @@ const waitForExit = async pid => {
 
 if (cmd === 'start') {
   const prev = readState()
-  // `start` restarts rather than no-ops: after `npm i -g megit-app@latest` the old
+  // `start` restarts rather than no-ops: after reinstalling the latest release the old
   // process is still the old version, and reporting "already running" would leave
   // the upgrade silently unapplied. ponytail: one daemon is tracked, so a running
   // server is replaced whatever port it is on — key the state file by port if

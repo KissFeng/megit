@@ -9,9 +9,17 @@ surface, and the HTTP API may change in any minor release.
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-05
+
 ### Added
 
 - Language setting (Auto / English / 简体中文) in Settings. Covers the settings dialog, toolbar, graph and menus, commit panel, diff and conflict views, terminal and worktree strip; git's own error output stays English.
+
+### Changed
+
+- megit is now maintained at `KissFeng/megit` and installs from the tarball attached to each
+  GitHub release (`npm i -g https://github.com/KissFeng/megit/releases/latest/download/megit.tgz`)
+  instead of the npm registry. The Settings footer and project links point there.
 
 ## [0.15.0] - 2026-11-04
 
@@ -341,25 +349,26 @@ First public release.
 - Windows (arm64, x64): builds and runs, but untested on real hardware — recursive `fs.watch` crashes the test worker there, so auto-refresh is not covered by CI
 - Linux: everything except the terminal — node-pty is an optionalDependency with no Linux prebuild, and the terminal button is hidden when it is unavailable
 
-[Unreleased]: https://github.com/vuongvu1/megit/compare/v0.15.0...HEAD
-[0.15.0]: https://github.com/vuongvu1/megit/compare/v0.14.0...v0.15.0
-[0.14.0]: https://github.com/vuongvu1/megit/compare/v0.13.0...v0.14.0
-[0.13.0]: https://github.com/vuongvu1/megit/compare/v0.12.2...v0.13.0
-[0.12.2]: https://github.com/vuongvu1/megit/compare/v0.12.1...v0.12.2
-[0.12.1]: https://github.com/vuongvu1/megit/compare/v0.12.0...v0.12.1
-[0.12.0]: https://github.com/vuongvu1/megit/compare/v0.11.1...v0.12.0
-[0.11.1]: https://github.com/vuongvu1/megit/compare/v0.11.0...v0.11.1
-[0.11.0]: https://github.com/vuongvu1/megit/compare/v0.10.0...v0.11.0
-[0.10.0]: https://github.com/vuongvu1/megit/compare/v0.9.0...v0.10.0
-[0.9.0]: https://github.com/vuongvu1/megit/compare/v0.8.0...v0.9.0
-[0.8.0]: https://github.com/vuongvu1/megit/compare/v0.7.0...v0.8.0
-[0.7.0]: https://github.com/vuongvu1/megit/compare/v0.6.0...v0.7.0
-[0.6.0]: https://github.com/vuongvu1/megit/compare/v0.5.2...v0.6.0
-[0.5.2]: https://github.com/vuongvu1/megit/compare/v0.5.1...v0.5.2
-[0.5.1]: https://github.com/vuongvu1/megit/compare/v0.5.0...v0.5.1
-[0.5.0]: https://github.com/vuongvu1/megit/compare/v0.4.1...v0.5.0
-[0.4.1]: https://github.com/vuongvu1/megit/compare/v0.4.0...v0.4.1
-[0.4.0]: https://github.com/vuongvu1/megit/compare/v0.3.0...v0.4.0
-[0.3.0]: https://github.com/vuongvu1/megit/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/vuongvu1/megit/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/vuongvu1/megit/releases/tag/v0.1.0
+[Unreleased]: https://github.com/KissFeng/megit/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/KissFeng/megit/compare/v0.15.0...v0.16.0
+[0.15.0]: https://github.com/KissFeng/megit/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/KissFeng/megit/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/KissFeng/megit/compare/v0.12.2...v0.13.0
+[0.12.2]: https://github.com/KissFeng/megit/compare/v0.12.1...v0.12.2
+[0.12.1]: https://github.com/KissFeng/megit/compare/v0.12.0...v0.12.1
+[0.12.0]: https://github.com/KissFeng/megit/compare/v0.11.1...v0.12.0
+[0.11.1]: https://github.com/KissFeng/megit/compare/v0.11.0...v0.11.1
+[0.11.0]: https://github.com/KissFeng/megit/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/KissFeng/megit/compare/v0.9.0...v0.10.0
+[0.9.0]: https://github.com/KissFeng/megit/compare/v0.8.0...v0.9.0
+[0.8.0]: https://github.com/KissFeng/megit/compare/v0.7.0...v0.8.0
+[0.7.0]: https://github.com/KissFeng/megit/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/KissFeng/megit/compare/v0.5.2...v0.6.0
+[0.5.2]: https://github.com/KissFeng/megit/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/KissFeng/megit/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/KissFeng/megit/compare/v0.4.1...v0.5.0
+[0.4.1]: https://github.com/KissFeng/megit/compare/v0.4.0...v0.4.1
+[0.4.0]: https://github.com/KissFeng/megit/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/KissFeng/megit/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/KissFeng/megit/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/KissFeng/megit/releases/tag/v0.1.0

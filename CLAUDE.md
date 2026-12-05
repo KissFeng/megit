@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 megit — git repository viewer in the browser: commit graph with branch lanes, tabs for multiple repos, diffs (unified/split) including uncommitted WIP, stash visualization, commit search, an embedded PTY, and the common git write operations (stage/commit/amend, branch and tag CRUD, stash, checkout, revert, reset, cherry-pick, merge, rebase, pull, push).
 
-Published to npm as **`megit-app`** (the name `megit` was taken); the installed binary is still `megit`.
+Distributed as the `npm pack` tarball (package name `megit-app`) attached to each GitHub release of `KissFeng/megit` — not through the npm registry, where `megit-app` belongs to the upstream project. The installed binary is `megit`.
 
 ## Performance is the top priority
 
@@ -16,7 +16,7 @@ Every change is judged against it. Concretely:
 - `/api/graph` must stay fast on 10k+-commit repos. Commits page in at 150 per request (the client default; the server still defaults to 200 for a request that omits `limit`). The size is a user setting — `PAGE_SIZES` in `settings.ts` — so don't add a larger option without measuring it.
 - Avoid re-renders: RepoView gates `setState` behind fingerprint comparison; keep that pattern for new data flows.
 - Client-only deps belong in `devDependencies` — Vite inlines them into `dist/`. Runtime `dependencies` is deliberately just ws (+ optional node-pty); routing/static serving is `server/http.ts` on `node:http`. Adding a runtime dep means adding its whole transitive tree to every user's install — justify it against writing the few lines instead.
-- Measure before claiming: `curl -w '%{time_total}'` on API routes, `pnpm build` chunk sizes, DOM row counts / `performance.getEntriesByType` in the browser. Verify against a big repo (`~/WORKSPACE/BLS/bikeleasing-app`, 14k commits — register temporarily, then remove from config).
+- Measure before claiming: `curl -w '%{time_total}'` on API routes, `pnpm build` chunk sizes, DOM row counts / `performance.getEntriesByType` in the browser. Verify against a big repo — any 10k+-commit clone, e.g. `git clone https://github.com/facebook/react` into the scratchpad (~20k commits) — register temporarily, then remove from config.
 
 ## Requirements & commands
 
@@ -50,7 +50,7 @@ End-to-end verification (build, launch, drive with Playwright, API curl probes):
 - **Never answer a request while its body is still uploading** (`server/http.ts` body cap). Closing the socket with unread data queues a TCP reset, and a reset may discard the response along with it — the client gets ECONNRESET/EPIPE and no status. Drain to `'end'` first, then reply. It passes locally and fails on CI, because the outcome is pure timing.
 - **vitest excludes `test-repo/`** (`vite.config.ts`) — the generated fixture contains a plausible `test/renderer.test.ts` that would otherwise join the real suite.
 - **Watcher integration tests are skipped on Windows** — a real recursive `fs.watch` kills the vitest worker with no output. Windows auto-refresh is therefore unverified.
-- **`npx megit-app` fails with `sh: megit: command not found` when run from anywhere inside this repo.** A bare name is a `*` range to npm, which matches the repo's own root package, so npx decides it's already installed, skips the cache install, and never adds a bin dir to PATH (`libnpmexec/lib/index.js` — line 56 returns the local node, so line 306's `binPaths.push` is skipped). Smoke-test with `node bin/megit.js` or `npx megit-app@latest` instead. Not a user-facing bug.
+- **`npx megit-app` fails with `sh: megit: command not found` when run from anywhere inside this repo.** A bare name is a `*` range to npm, which matches the repo's own root package, so npx decides it's already installed, skips the cache install, and never adds a bin dir to PATH (`libnpmexec/lib/index.js` — line 56 returns the local node, so line 306's `binPaths.push` is skipped). Smoke-test with `node bin/megit.js`, or `npm pack` and `npx <path-to-tgz>` from outside the repo. Not a user-facing bug.
 - **`rm -rf` is often denied** by the permission layer; use `node -e "fs.rmSync(p,{recursive:true,force:true})"`.
 - **`ps` is shadowed by an npm alias** in this shell; use `/bin/ps`.
 - Test-count and per-test-duration arithmetic is the fastest way to identify which file killed a CI worker that reported nothing.
@@ -66,7 +66,7 @@ End-to-end verification (build, launch, drive with Playwright, API curl probes):
 
 ## Releasing
 
-Automated — see `CONTRIBUTING.md`. Merging to `main` publishes **only** when `package.json`'s version is not yet on npm; the job separately creates the tag and GitHub release if those are missing, so the two halves self-heal. Release notes are sliced out of `CHANGELOG.md` by `scripts/release-notes.mjs`, and a missing `## [x.y.z]` heading aborts the run before publishing. Auth is npm trusted publishing (OIDC) — there is no token to rotate, and classic npm tokens no longer exist.
+Automated — see `CONTRIBUTING.md`. Merging to `main` releases **only** when `package.json`'s version has no GitHub release yet: the job tests, builds, `npm pack`s, then creates the tag and release with the tarball attached (as `megit-app-<version>.tgz` and `megit.tgz`, the latter behind the stable `releases/latest/download/megit.tgz` URL). Release notes are sliced out of `CHANGELOG.md` by `scripts/release-notes.mjs`, and a missing `## [x.y.z]` heading aborts the run before building. Nothing is published to the npm registry.
 
 When bumping a version, update `CHANGELOG.md` in the same change.
 

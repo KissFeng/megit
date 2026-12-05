@@ -1,15 +1,18 @@
 {
   "name": "megit-app",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Git repository viewer in the browser: commit graph with branch lanes, diffs, stashes and WIP",
   "license": "MIT",
-  "author": "Hoang Vuong Vu",
-  "homepage": "https://github.com/vuongvu1/megit#readme",
+  "author": "KissFeng",
+  "contributors": [
+    "Hoang Vuong Vu"
+  ],
+  "homepage": "https://github.com/KissFeng/megit#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vuongvu1/megit.git"
+    "url": "git+https://github.com/KissFeng/megit.git"
   },
-  "bugs": "https://github.com/vuongvu1/megit/issues",
+  "bugs": "https://github.com/KissFeng/megit/issues",
   "keywords": [
     "git",
     "gui",

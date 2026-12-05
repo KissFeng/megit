@@ -27,7 +27,7 @@ Dev mode alternative: `pnpm dev` (API on 3411 + Vite on 5173 with /api proxy).
 Playwright MCP against `http://127.0.0.1:3411/`. Flows worth driving:
 
 - Tab bar → “+” → dir browser → navigate to a repo → Open
-- Big-history repo for lanes/paging: `~/WORKSPACE/BLS/bikeleasing-app` (14k commits, 5k merges)
+- Big-history repo for lanes/paging: any 10k+-commit clone, e.g. `git clone https://github.com/facebook/react` into the scratchpad (~20k commits)
 - WIP row (top, sticky) → file list → diff; untracked files go through `git diff --no-index`
 - Merge commit → files vs first parent; toggle Unified ⇄ Side-by-side
 - `r` key / ⟳ button refresh; Load more at list bottom

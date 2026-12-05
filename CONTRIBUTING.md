@@ -41,7 +41,7 @@ The same applies to the other pure modules — `search.ts`, `rowNav.ts`, `branch
 
 ## Releasing
 
-`main` is protected: everything lands through a pull request. Releases follow from that — when a merge to `main` leaves a `package.json` version that isn't on npm yet, CI publishes it, tags the merge commit, and opens a GitHub release from the matching `CHANGELOG.md` section. There is no tag to push and no manual publish step.
+`main` is protected: everything lands through a pull request. Releases follow from that — when a merge to `main` leaves a `package.json` version that has no GitHub release yet, CI builds it, tags the merge commit, and opens a GitHub release from the matching `CHANGELOG.md` section with the `npm pack` tarball attached. There is no tag to push and no manual step.
 
 To cut a release, open a normal PR that bumps the version:
 
@@ -54,17 +54,11 @@ git push -u origin release/0.2.0
 gh pr create --fill
 ```
 
-Merge it and the release happens. A version containing a hyphen (`0.2.0-beta.1`) is published as a prerelease.
+Merge it and the release happens. A version containing a hyphen (`0.2.0-beta.1`) is released as a prerelease, which `releases/latest` skips.
 
-The release job is idempotent, and asks two questions independently: *is this version on npm?* and *does a GitHub release exist for the tag?* Each half runs only if its own answer is no. Merging docs, re-running the workflow, or reverting and re-merging all no-op rather than failing or double-publishing. It aborts before publishing if `CHANGELOG.md` has no section for the version.
+The job is idempotent: it asks *does a GitHub release exist for this version?* and does nothing if so. Merging docs, re-running the workflow, or reverting and re-merging all no-op rather than failing. It aborts before building if `CHANGELOG.md` has no section for the version.
 
-The two are decoupled because they fail separately. A publish can succeed while tagging dies, or a version can reach npm by hand — and if the release step were tied to the publish step, neither case would ever heal: the gate would see the version on npm and skip everything, forever. Split, the next push to `main` finishes whatever is missing.
-
-npm goes first, because it is the half that cannot be undone.
-
-One-time setup: register this repository as a **[trusted publisher](https://docs.npmjs.com/trusted-publishers)** for `megit-app` on npmjs.com — package settings → Publishing access → GitHub Actions, naming the repo and `release.yml`. There is no `NPM_TOKEN` secret to create or rotate: npm exchanges the OIDC identity the job requests (`id-token: write`) for a short-lived credential, and provenance is attested automatically. `GITHUB_TOKEN` covers the release step.
-
-Why not a token: npm revoked classic tokens and disabled generating new ones in November 2025, and a classic *publish* token could never have worked here anyway — under 2FA it demands a one-time password, which fails in CI as `npm error code EOTP` only after the build has already run. Granular access tokens still work but now expire in 7 days by default (90 max), which means rotating a secret every week to publish a few times a year.
+Each release carries the tarball twice — `megit-app-<version>.tgz` for pinning, and `megit.tgz` so `https://github.com/KissFeng/megit/releases/latest/download/megit.tgz` is a stable install URL for `npm i -g`. This repository does not publish to the npm registry: `megit-app` there belongs to the upstream project. `GITHUB_TOKEN` is the only credential the job uses.
 
 ## Commit messages
 

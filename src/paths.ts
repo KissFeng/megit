@@ -5,8 +5,8 @@
 export const base = (p: string) => p.split(/[/\\]/).filter(Boolean).pop() ?? p
 
 // The home prefix is the longest thing every path in the picker shares and the
-// least informative. The separator is part of the test on purpose: /Users/vu must
-// not shorten /Users/vuong, which merely starts with it.
+// least informative. The separator is part of the test on purpose: /Users/al must
+// not shorten /Users/alice, which merely starts with it.
 export const tilde = (p: string, home: string) =>
   home && (p === home || p.startsWith(home + '/') || p.startsWith(home + '\\'))
     ? '~' + p.slice(home.length)

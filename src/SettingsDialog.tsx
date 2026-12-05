@@ -164,7 +164,7 @@ export default function Settings({ onClose }: { onClose: () => void }) {
           </div>
           <div className="settings-foot">
             megit v{__VERSION__} — by{' '}
-            <a href="https://github.com/vuongvu1/megit" target="_blank" rel="noreferrer">Hoang Vuong Vu</a>
+            <a href="https://github.com/KissFeng/megit" target="_blank" rel="noreferrer">KissFeng</a>
           </div>
         </div>
       </div>

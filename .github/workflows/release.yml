@@ -14,6 +14,9 @@ name: Release
 on:
   push:
     branches: [main]
+  # Manual re-run for when a push did not trigger one (Actions disabled, an outage).
+  # Same gate as a push: it no-ops when the version already has a release.
+  workflow_dispatch:
 
 # Two merges seconds apart start two runs that both see the version unreleased;
 # queued, the second run starts after the first released and no-ops.
@@ -26,8 +29,9 @@ permissions:
 
 jobs:
   release:
-    # Only the canonical repository releases; a fork of it runs CI but not this.
-    if: github.repository == 'KissFeng/megit'
+    # Only the canonical repository releases, and only from main (a manual run can
+    # pick any ref); a fork of it runs CI but not this.
+    if: github.repository == 'KissFeng/megit' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:

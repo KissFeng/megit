@@ -60,6 +60,10 @@ The job is idempotent: it asks *does a GitHub release exist for this version?* a
 
 Each release carries the tarball twice — `megit-app-<version>.tgz` for pinning, and `megit.tgz` so `https://github.com/KissFeng/megit/releases/latest/download/megit.tgz` is a stable install URL for `npm i -g`. This repository does not publish to the npm registry: `megit-app` there belongs to the upstream project. `GITHUB_TOKEN` is the only credential the job uses.
 
+## README
+
+`README.md` and `README.zh-CN.md` mirror each other section for section. Edit both in the same PR; if you can only write one language, say so in the PR and it will be translated before merge.
+
 ## Commit messages
 
 Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`). Nothing is enforced by tooling.

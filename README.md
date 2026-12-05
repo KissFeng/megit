@@ -1,8 +1,21 @@
-# <img src="public/logo.svg" width="28"/> megit
+<div align="center"><a name="readme-top"></a>
 
-[![release](https://img.shields.io/github/v/release/KissFeng/megit?logo=github&color=CB3837)](https://github.com/KissFeng/megit/releases/latest) [![CI](https://img.shields.io/github/actions/workflow/status/KissFeng/megit/ci.yml?branch=main&logo=github&label=CI)](https://github.com/KissFeng/megit/actions/workflows/ci.yml) [![downloads](https://img.shields.io/github/downloads/KissFeng/megit/total?color=0A7EA4)](https://github.com/KissFeng/megit/releases) [![license](https://img.shields.io/github/license/KissFeng/megit?color=0A7EA4)](LICENSE)
+<img src="public/logo.svg" width="72" alt="megit logo"/>
 
-A git repository viewer that runs in your browser. Commit graph with real branch lanes, diffs including your uncommitted work, stashes, staging, search, and a shell — pointed at as many local repos as you like, each in its own tab.
+<h1>megit</h1>
+
+A git repository viewer that runs in your browser.
+
+**English** · [简体中文](./README.zh-CN.md) · [Releases][releases-link] · [Changelog](./CHANGELOG.md) · [Report a bug][issues-link]
+
+[![][release-shield]][release-link]
+[![][ci-shield]][ci-link]
+[![][downloads-shield]][releases-link]
+[![][license-shield]][license-link]
+
+</div>
+
+Commit graph with real branch lanes, diffs including your uncommitted work, stashes, staging, search, and a shell — pointed at as many local repos as you like, each in its own tab.
 
 It writes, too: stage/unstage/discard, commit and amend, branch and tag create/delete, stash push/pop/drop, checkout (with auto-stash when the worktree is dirty), plus revert, reset, cherry-pick, merge, rebase, pull and push.
 
@@ -12,7 +25,7 @@ It writes, too: stage/unstage/discard, commit and amend, branch and tag create/d
 
 Requires Node ≥ 22. The package is 1.8 MB, with `ws` as its only runtime dependency and no install scripts.
 
-megit ships as a package tarball attached to each [GitHub release](https://github.com/KissFeng/megit/releases), not through the npm registry. Install it once:
+megit ships as a package tarball attached to each [GitHub release][releases-link], not through the npm registry. Install it once:
 
 ```bash
 npm i -g https://github.com/KissFeng/megit/releases/latest/download/megit.tgz
@@ -36,7 +49,7 @@ To try it without installing: `npx --package=https://github.com/KissFeng/megit/r
 
 ### Commit graph with lanes
 
-Branches get their own colour and lane. The checked-out branch's path is drawn thicker so you can follow it at a glance, and merges bulge around the lanes they cross instead of cutting through them. Commits page in 200 at a time and load more on demand, so opening a repository never waits on the full history.
+Branches get their own colour and lane. The checked-out branch's path is drawn thicker so you can follow it at a glance, and merges bulge around the lanes they cross instead of cutting through them. Commits page in 150 at a time (adjustable in Settings) and load more on demand, so opening a repository never waits on the full history.
 
 Ref chips sit in their own resizable column to the left — local branches, remotes, and tags — and the graph column and message column can be dragged to whatever widths suit the repo.
 
@@ -127,7 +140,8 @@ The cog at the right end of the tab bar opens font (bundled Ubuntu Mono, your sy
 monospace, or your system UI face), text size in four steps from 80% to 140%, the theme, the default diff
 view, how many commits each graph request loads (100–1000, default 150), and a toggle for
 author avatars — off stops the GitHub and Gravatar lookups megit otherwise makes per commit
-author, and the editor command the toolbar's editor button runs (default `code`). The same dialog lists every keyboard shortcut below, and the two mouse gestures:
+author, the editor command the toolbar's editor button runs (default `code`), and the
+interface language (Auto, English or 简体中文). The same dialog lists every keyboard shortcut below, and the two mouse gestures:
 double-click a branch chip to check it out, right-click a row for its actions.
 
 ### Keyboard
@@ -193,4 +207,20 @@ npx tsc --noEmit    # typecheck
 
 ## License
 
-MIT
+[MIT](./LICENSE)
+
+<div align="right">
+
+[Back to top ↑](#readme-top)
+
+</div>
+
+[release-shield]: https://img.shields.io/github/v/release/KissFeng/megit?logo=github&color=CB3837
+[release-link]: https://github.com/KissFeng/megit/releases/latest
+[releases-link]: https://github.com/KissFeng/megit/releases
+[ci-shield]: https://img.shields.io/github/actions/workflow/status/KissFeng/megit/ci.yml?branch=main&logo=github&label=CI
+[ci-link]: https://github.com/KissFeng/megit/actions/workflows/ci.yml
+[downloads-shield]: https://img.shields.io/github/downloads/KissFeng/megit/total?color=0A7EA4
+[license-shield]: https://img.shields.io/github/license/KissFeng/megit?color=0A7EA4
+[license-link]: ./LICENSE
+[issues-link]: https://github.com/KissFeng/megit/issues
